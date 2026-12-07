@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "at": 1796000000000,
+  "age": 3,
+  "capped": false,
+  "err": null,
+  "a": [
+    ["c05f3a", "ACA694", 47.62, -52.912, 4200, 210, -832, 85, "BCS3", "C-GJYE", 0, 1.2],
+    ["c0181b", "WJA445", 47.64, -52.99, 9800, 280, 2240, 262, "B738", "C-FWSO", 0, 0.8],
+    ["c06a11", "POE712", 47.45, -53.02, 14100, 320, 1792, 248, "E295", "C-GKQE", 0, 2.1],
+    ["c01f4b", "PVL1902", 47.85, -53.03, 7100, 190, -1024, 118, "DH8D", "C-FPAE", 0, 1.5],
+    ["400a1b", "BAW117", 47.08, -52.8, 37000, 488, 0, 245, "B77W", "G-STBH", 0, 0.4],
+    ["c03f2e", "CGKJW", 47.68, -52.67, 2100, 105, 0, 40, "C172", "C-GKJW", 0, 3.0],
+    ["c07d11", "", 47.4, -52.55, 1500, 95, -128, 200, "ZZ9Z", "", 0, 6.4],
+    ["c0442a", "WJA1702", 47.95, -53.25, 21000, 410, 0, 75, "B38M", "C-FNWD", 0, 0.9],
+    ["c0a7f2", "SWG438", 48.2, -52.0, 33000, 455, 0, 230, "B738", "C-GLWS", 0, 1.1]
+  ],
+  "r": {
+    "ACA694": { "al": ["Air Canada", "ACA", "AC"], "o": ["YYZ", "Toronto/Lester B. Pearson International Airport", "Toronto", 43.6772, -79.6306], "d": ["YYT", "St. John's International Airport", "St. John's", 47.6186, -52.7519] },
+    "WJA445": { "al": ["WestJet", "WJA", "WS"], "o": ["YYT", "St. John's International Airport", "St. John's", 47.6186, -52.7519], "d": ["YYZ", "Toronto/Lester B. Pearson International Airport", "Toronto", 43.6772, -79.6306] },
+    "POE712": { "al": ["Porter Airlines", "POE", "PD"], "o": ["YYT", "St. John's International Airport", "St. John's", 47.6186, -52.7519], "d": ["YOW", "Ottawa Macdonald-Cartier International Airport", "Ottawa", 45.3225, -75.6692] },
+    "PVL1902": { "al": ["PAL Airlines", "PVL", "PB"], "o": ["YDF", "Deer Lake Regional Airport", "Deer Lake", 49.2108, -57.3914], "d": ["YYT", "St. John's International Airport", "St. John's", 47.6186, -52.7519] },
+    "BAW117": { "al": ["British Airways", "BAW", "BA"], "o": ["LHR", "London Heathrow Airport", "London", 51.4706, -0.461941], "d": ["JFK", "John F Kennedy International Airport", "New York", 40.6398, -73.7789] },
+    "CGKJW": 0
+  },
+  "miss": ["SWG438", "WJA1702"]
+}

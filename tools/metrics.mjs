@@ -1,0 +1,10 @@
+const url=process.argv[2];
+const t=await (await fetch("http://127.0.0.1:9333/json/new?"+encodeURIComponent(url),{method:"PUT"})).json();
+const ws=new WebSocket(t.webSocketDebuggerUrl);let id=0;const pend={};
+const send=(m,p={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method:m,params:p}))});
+ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.id&&pend[d.id])pend[d.id](d.result);if(d.method==="Runtime.consoleAPICalled"){const s=d.params.args.map(a=>a.value).join(" ");if(s.startsWith("PERF"))console.log(s)}};
+await new Promise(r=>ws.onopen=r);await send("Runtime.enable");await send("Performance.enable");
+const pick=m=>Object.fromEntries(m.metrics.filter(x=>/Duration$/.test(x.name)).map(x=>[x.name,x.value]));
+await new Promise(r=>setTimeout(r,2400));const a=pick(await send("Performance.getMetrics"));
+await new Promise(r=>setTimeout(r,2800));const b=pick(await send("Performance.getMetrics"));
+for(const k in b)console.log(k.padEnd(24),((b[k]-a[k])*1000).toFixed(0),"ms");process.exit(0);

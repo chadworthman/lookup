@@ -1,0 +1,123 @@
+{
+ "v": 1,
+ "f": {
+  "cs:UAL40": {
+   "at": 1796002254719,
+   "age": 1,
+   "ac": [
+    "a28dc8",
+    "UAL40",
+    47.1612,
+    -51.3742,
+    36000,
+    481,
+    0,
+    70,
+    "B77W",
+    "N2639U",
+    0,
+    0
+   ],
+   "r": {
+    "al": [
+     "United Airlines",
+     "UAL",
+     "UA"
+    ],
+    "o": [
+     "EWR",
+     "Newark Liberty International Airport",
+     "New York",
+     40.6925,
+     -74.1687
+    ],
+    "d": [
+     "FCO",
+     "Rome–Fiumicino Leonardo da Vinci International Airport",
+     "Rome",
+     41.80453,
+     12.252
+    ]
+   }
+  },
+  "cs:PVL922": {
+   "at": 1796002255273,
+   "age": 1,
+   "ac": [
+    "c029c8",
+    "PVL922",
+    47.6222,
+    -52.8034,
+    1000,
+    130,
+    -640,
+    86,
+    "DH8D",
+    "C-FPVJ",
+    0,
+    1.2
+   ],
+   "r": {
+    "al": [
+     "Professione VOlare",
+     "PVL",
+     null
+    ],
+    "o": [
+     "YYR",
+     "Goose Bay Airport",
+     "Goose Bay",
+     53.3192,
+     -60.4258
+    ],
+    "d": [
+     "YYT",
+     "St. John's International Airport",
+     "St. John's",
+     47.6186,
+     -52.7519
+    ]
+   }
+  },
+  "hex:408120": {
+   "at": 1796002255825,
+   "age": 0,
+   "ac": [
+    "408120",
+    "VIR25B",
+    48.323,
+    -54.3918,
+    40000,
+    429,
+    0,
+    246,
+    "A339",
+    "G-VEYR",
+    0,
+    0.3
+   ],
+   "r": {
+    "al": [
+     "Virgin Atlantic Airways",
+     "VIR",
+     "VS"
+    ],
+    "o": [
+     "LHR",
+     "London Heathrow Airport",
+     "London",
+     51.4706,
+     -0.46194
+    ],
+    "d": [
+     "JFK",
+     "John F Kennedy International Airport",
+     "New York",
+     40.6398,
+     -73.7789
+    ]
+   }
+  }
+ },
+ "stale": []
+}

@@ -1,0 +1,7 @@
+{
+  // Airline logos from the open Jxck-S/airline-logos collection, served from this site so the edge shares one copy and
+  // browsers keep it (_headers): /logos/ACA.png -> flightaware_logos/ACA.png
+  "rewrites": [
+    { "source": "/logos/*", "destination": "https://raw.githubusercontent.com/Jxck-S/airline-logos/main/flightaware_logos/:splat", "cache": "shared" }
+  ]
+}

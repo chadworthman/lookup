@@ -1,0 +1,1 @@
+{"a":{"SOF":["SOF","Sofia Airport","Sofia",42.6967,23.4114],"OTP":["OTP","Henri Coandă International Airport","Bucharest",44.5722,26.1022],"MLE":["MLE","Malé International Airport","Malé",4.1918,73.5291],"PUJ":["PUJ","Punta Cana International Airport","Punta Cana",18.5674,-68.3634]},"r":{"805":"SOF-OTP-MLE","806":"MLE-OTP-SOF","902":"PUJ-OTP"}}

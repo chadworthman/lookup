@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>lookup · Christmas</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#box{width:min(100vw,200vh)}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script type="module">
+import { mountXmasLed } from '../js/views/xmas-led.js';
+mountXmasLed(document.getElementById('box'));
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+{
+"byCallsignPrefix": {},
+"byHex": {
+"3e854f": {
+"kind": "vip",
+"label": "German Gov A350"
+},
+"3ea12c": {
+"kind": "vip",
+"label": "German Gov A350"
+},
+"43c6f9": {
+"kind": "vip",
+"label": "UK PM Voyager"
+},
+"adfdf8": {
+"kind": "vip",
+"label": "Air Force One jet"
+},
+"adfdf9": {
+"kind": "vip",
+"label": "Air Force One jet"
+},
+"adfeb3": {
+"kind": "military",
+"label": "Doomsday plane"
+},
+"adfeb5": {
+"kind": "military",
+"label": "Doomsday plane"
+},
+"adfeb6": {
+"kind": "military",
+"label": "Doomsday plane"
+},
+"adfeb7": {
+"kind": "vip",
+"label": "Air Force Two jet"
+},
+"adfeb9": {
+"kind": "vip",
+"label": "Air Force Two jet"
+},
+"ae4ae6": {
+"kind": "vip",
+"label": "Air Force Two jet"
+},
+"ae4ae8": {
+"kind": "vip",
+"label": "Air Force Two jet"
+},
+"c2b355": {
+"kind": "military",
+"label": "RCAF CC-150 Polaris"
+},
+"c2b35f": {
+"kind": "military",
+"label": "RCAF CC-150 Polaris"
+},
+"c2b37d": {
+"kind": "military",
+"label": "RCAF CC-150 Polaris"
+},
+"c2b3b9": {
+"kind": "military",
+"label": "RCAF CC-150 Polaris"
+},
+"c2b3c3": {
+"kind": "military",
+"label": "RCAF CC-150 Polaris"
+}
+},
+"byReg": {
+"F-GSTA": {
+"kind": "special",
+"label": "BelugaST"
+},
+"F-GSTB": {
+"kind": "special",
+"label": "BelugaST"
+},
+"F-GSTC": {
+"kind": "special",
+"label": "BelugaST"
+},
+"F-GSTD": {
+"kind": "special",
+"label": "BelugaST"
+},
+"F-GSTF": {
+"kind": "special",
+"label": "BelugaST"
+},
+"F-GXLH": {
+"kind": "special",
+"label": "BelugaXL"
+},
+"F-GXLI": {
+"kind": "special",
+"label": "BelugaXL"
+},
+"F-GXLJ": {
+"kind": "special",
+"label": "BelugaXL"
+},
+"F-GXLN": {
+"kind": "special",
+"label": "BelugaXL"
+},
+"F-GXLO": {
+"kind": "special",
+"label": "BelugaXL"
+},
+"N249BA": {
+"kind": "special",
+"label": "Dreamlifter"
+},
+"N42RF": {
+"kind": "science",
+"label": "Kermit (NOAA P-3)"
+},
+"N43RF": {
+"kind": "science",
+"label": "Miss Piggy (NOAA P-3)"
+},
+"N49RF": {
+"kind": "science",
+"label": "Gonzo (NOAA G-IV)"
+},
+"N540W": {
+"kind": "celebrity",
+"label": "Oprah's G650ER"
+},
+"N718BA": {
+"kind": "special",
+"label": "Dreamlifter"
+},
+"N747BC": {
+"kind": "special",
+"label": "Dreamlifter"
+},
+"N757AF": {
+"kind": "vip",
+"label": "Trump's 757"
+},
+"N780BA": {
+"kind": "special",
+"label": "Dreamlifter"
+},
+"N926NA": {
+"kind": "science",
+"label": "NASA WB-57"
+},
+"N927NA": {
+"kind": "science",
+"label": "NASA WB-57"
+},
+"N928NA": {
+"kind": "science",
+"label": "NASA WB-57"
+}
+}
+}

@@ -1,0 +1,1 @@
+{"a":{"CDG":["CDG","Charles de Gaulle International Airport","Paris",49.0128,2.55],"NSI":["NSI","Yaoundé Nsimalen International Airport","Yaoundé",3.7226,11.5533],"DLA":["DLA","Douala International Airport","Douala",4.0061,9.7195]},"r":{"101":"CDG-NSI-DLA","102":"DLA-NSI-CDG","110":"NSI-CDG","111":"CDG-NSI-DLA","121":"CDG-DLA","122":"DLA-CDG"}}

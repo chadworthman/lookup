@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lookup · every plane overhead</title>
+<meta name="description" content="See every plane overhead, live: airline, route, altitude and time to land on a retro dot-matrix or split-flap board, or all of them on an LED map with coastlines and local weather. Free, no sign-up, works on any screen.">
+<link rel="canonical" href="https://lookup.space.fast/">
+<meta name="theme-color" content="#404752">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="lookup">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="lookup">
+<meta property="og:url" content="https://lookup.space.fast/">
+<meta property="og:title" content="lookup · every plane overhead">
+<meta property="og:description" content="Live flights above you on a dot-matrix map, LED cards or a split-flap board: airline, route, altitude, time to land.">
+<meta property="og:image" content="https://lookup.space.fast/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="lookup's three views near Toronto Pearson: an LED dot-matrix map with Lake Ontario, a dozen flights and their routes as faint lines, beside an LED card and a split-flap card for Air Canada AC1370, Toronto to Cancún.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="lookup · every plane overhead">
+<meta name="twitter:description" content="Live flights above you on a dot-matrix map, LED cards or a split-flap board.">
+<meta name="twitter:image" content="https://lookup.space.fast/img/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"lookup","url":"https://lookup.space.fast/","description":"Live flights overhead on an LED dot-matrix map, dot-matrix cards or a split-flap board, with local airport weather.","applicationCategory":"TravelApplication","featureList":["Live flights near you or any airport","Dot-matrix map with coastlines, lakes and borders","LED dot-matrix and split-flap displays","Follow a flight","Arrivals, departures and overflights filters","Local airport weather (METAR) in the ticker","Full-screen wall mode"],"image":"https://lookup.space.fast/img/og.png","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"CAD"},"author":{"@type":"Person","name":"Chad Worthman","url":"https://chadworthman.com"}}</script>
+<style>
+:root{--bg:#353b45;--bar:#404752;--ink:#e6e9ee;--dim:#a3abb8;--acc:#ff9b3d;--line:#525a67;--field:#2c313a}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.3 ui-sans-serif,system-ui,-apple-system,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;background:var(--bar);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{flex:none;font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.08em;white-space:nowrap}
+.brand b{color:var(--acc)}
+.brand .up{margin-left:2px}
+/* the location wraps the header as if 240 px wide, grows to its text when there's room, else ends in … */
+.loc{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:13px;min-width:0;flex:1 1 240px;max-width:max-content}
+#locname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loc b{color:var(--acc);font-weight:600}
+.loc.wait #locname,.loc.wait #findme .dot{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+input[type=range]{width:120px;accent-color:var(--acc)}
+/* Header. Row 1: brand, Find me + place, then (right) count, Board|Single, Share, ⚙, Matrix|Flap, ▴.
+   Row 2 (▴/▾ folds it): range, airport, flight, to/from. Row 3: followed chips. Every control is --h tall. */
+header{--h:36px}
+.tools{flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
+#mode{flex:none}
+.rest{order:10;flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-height:320px;transition:max-height .25s ease,visibility 0s}
+header.shut{row-gap:0}
+header.shut .rest{max-height:0;overflow:hidden;visibility:hidden;transition:max-height .25s ease,visibility 0s .25s}
+#hdr{flex:none;width:var(--h);padding:0;font-size:15px}
+.btn,.seg,.apt,.add,#findme{height:var(--h);min-height:var(--h)}
+.btn,.add{display:inline-flex;align-items:center;justify-content:center}
+.seg button{height:100%}
+/* phones: row 1 keeps brand, place, Matrix|Flap, ▴; the tools fold with the controls */
+@media (max-width:640px){
+  .tools{order:11;flex-basis:100%;margin-left:0}
+  header.shut .tools{display:none}
+  #mode{margin-left:auto}
+}
+.val{font:600 13px ui-monospace,Menlo,monospace;color:var(--ink);min-width:52px}
+.apt{width:64px;background:var(--field);border:1px solid var(--line);color:var(--ink);font:600 14px ui-monospace,Menlo,monospace;text-transform:uppercase;padding:5px 7px;border-radius:5px}
+.apt.bad{border-color:#e2433a}
+#apt{width:96px}
+.combo{position:relative}
+.opts{position:absolute;z-index:15;top:calc(100% + 4px);left:0;min-width:240px;max-width:calc(100vw - 24px);margin:0;padding:4px;list-style:none;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0006}
+.opts li{padding:8px 10px;border-radius:4px;font:600 14px ui-monospace,Menlo,monospace;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.opts li[aria-selected=true],.opts li:hover{background:var(--acc);color:#1d1f24}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--dim);padding:6px 12px;font:600 13px system-ui;cursor:pointer}
+.seg button.on{background:var(--acc);color:#1d1f24}
+.btn{background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font:14px system-ui;cursor:pointer}
+.add{background:var(--acc);border:0;color:#1d1f24;font:700 14px system-ui;border-radius:5px;padding:5px 9px;cursor:pointer}
+#findme{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;background:none;border:1px solid var(--acc);border-radius:6px;color:var(--acc);font:600 13px system-ui;cursor:pointer}
+#findme:hover{background:#ff9b3d1f}
+#findme .dot{display:inline-block;font-size:15px}
+#gear{font-size:17px;padding:4px 9px}
+.spacer{flex:1}
+.count{font:600 13px ui-monospace,Menlo,monospace;color:var(--dim)}
+main{padding:18px;display:grid;gap:16px;justify-content:center;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+main.flapmode{grid-template-columns:repeat(auto-fill,minmax(min(470px,100%),1fr))}
+.card{position:relative;min-width:0;transition:opacity .8s ease,transform .8s ease}
+.card.out{opacity:0;transform:scale(.97)}
+.empty{grid-column:1/-1;text-align:center;padding:12vh 0;color:var(--dim);font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.2em}
+.empty small{display:block;margin-top:8px;font-size:13px;letter-spacing:.1em}
+.empty.hasclock{padding:0;align-self:center}.empty .clock{width:100%;margin:0}
+#more{height:1px}
+/* the ticker: a strip fixed along the bottom; the page keeps its height clear (app.js) */
+#ticker{position:fixed;left:0;right:0;bottom:0;z-index:4;height:calc(31px * var(--tks, 1) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0b0c0e;border-top:1px solid var(--line)}
+#ticker[data-mode=flap]{height:calc(min(100vw - 24px, 1100px) / var(--tkar, 21.12) + 13px + env(safe-area-inset-bottom));padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--bar)}
+#ticker[data-mode=flap] canvas{max-width:1100px;margin:0 auto}
+#ticker[hidden],#ticker.empty,body.zoomed #ticker{display:none}
+/* a card opens full screen; its ★ (corner, on hover; always on touch) opens its menu, and stays as a badge when followed */
+main .card{cursor:pointer}
+main .card:focus-visible{outline:2px solid var(--acc);outline-offset:5px;border-radius:8px}
+.star{position:absolute;top:-10px;right:-10px;z-index:2;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bar);color:var(--dim);font:16px/1 system-ui;cursor:pointer;opacity:0;transition:opacity .15s}
+.card:hover .star,.card:focus-visible .star,.star:focus-visible,.star[aria-expanded=true],.star.on{opacity:1}
+.star:hover{color:var(--ink);border-color:var(--acc)}
+.star.on{background:var(--acc);border-color:var(--acc);color:#1d1f24}
+@media (hover:none){.star{opacity:1;width:34px;height:34px}}
+.chips{order:20;flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.chips[hidden]{display:none}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--field);border:1px solid var(--line);border-radius:16px;padding:0 2px 0 11px;font:600 13px ui-monospace,Menlo,monospace;white-space:nowrap}
+.chip b{color:var(--acc);font-weight:600}
+.chip small{color:var(--dim);font-size:12px}
+.chip button{background:none;border:0;color:var(--dim);min-width:30px;min-height:30px;font:13px system-ui;cursor:pointer;border-radius:50%}
+.chip button:hover,.chip button:focus-visible{color:var(--ink);background:var(--line)}
+.cmenu{position:fixed;z-index:20;margin:0;padding:4px;list-style:none;min-width:210px;background:var(--bar);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0006}
+.cmenu [role=menuitem]{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:4px;background:none;color:var(--ink);font:600 14px system-ui;text-align:left;text-decoration:none;cursor:pointer}
+.cmenu [role=menuitem]:hover,.cmenu [role=menuitem]:focus{background:var(--acc);color:#1d1f24;outline:none}
+.cmenu .ic{width:16px;text-align:center}
+.apop{position:fixed;z-index:25;width:216px;padding:8px;background:#353b45;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0006;font:600 13px/1.35 ui-monospace,Menlo,monospace;color:var(--ink)}
+.apic{display:block;margin-bottom:6px;aspect-ratio:3/2;background:#2a2f37;border-radius:3px;overflow:hidden}
+.apic img{display:block;width:100%;height:100%;object-fit:cover}
+.apn{color:#ff9b3d}.apl{overflow-wrap:anywhere}
+.apc{display:block;margin-top:4px;font-size:11px;font-weight:400;color:var(--dim);text-decoration:none}
+.apx{display:block;margin:6px 0 0 auto;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+.apc:hover{color:var(--ink)}
+.zpic{position:absolute;top:6px;left:12px;width:72px;height:48px;border-radius:3px;overflow:hidden;border:1px solid var(--line);background:#2a2f37}
+.zpic img{display:block;width:100%;height:100%;object-fit:cover}
+/* full screen: one big card of the active view, its links below */
+body.zoomed{overflow:hidden}
+/* wall (F): the display alone, edge to edge; the cursor hides when still */
+body.wall #bar,body.wall .cmenu,body.wall .apop,body.wall #prefs,body.wall .single .zbar :is(a,button){display:none!important}
+body.wall main{padding:10px 12px;gap:10px;min-height:calc(100vh - var(--tk,0px));min-height:calc(100dvh - var(--tk,0px));align-content:center}body.wall main.single{padding:8px 10px}body.wall .single{gap:6px}body.wall .single .zbox{width:min(100%,calc((100dvh - var(--tk,0px) - 44px) * var(--zar,2)))}
+body.wall.idle,body.wall.idle *{cursor:none!important}
+.credit{padding:18px 18px 26px;text-align:center;font-size:12px;color:var(--dim)}.credit a{color:var(--dim)}.credit a[rel=author]{color:var(--acc);text-decoration:none}
+body.wall .credit{display:none}
+#xmas{position:fixed;inset:0 0 var(--tkh,0px) 0;z-index:30;display:flex;align-items:center;justify-content:center;background:#0b0c0e;opacity:0;transition:opacity .9s ease}#xmas.on{opacity:1}#xmas[hidden]{display:none}#xmas>div{width:min(calc(100vw - 24px),calc((100dvh - var(--tkh,0px) - 24px) * 1.95))}
+#wallhint{display:none;position:fixed;right:14px;bottom:calc(var(--tkh,0px) + 10px);z-index:6;font:12px ui-monospace,Menlo,monospace;color:#a3abb8b0;transition:opacity .4s}
+#wallhint a{color:inherit;text-decoration:none}
+body.wall #wallhint{display:block}body.wall.idle #wallhint{opacity:0}
+/* the way out by touch (iPad): a ✕ top right, shown after a tap, fading with the cursor */
+#wallx{display:none;position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid #525a67;background:#404752e6;color:#e6e9ee;font:18px system-ui;cursor:pointer;transition:opacity .4s}
+body.wall #wallx{display:block}body.wall.idle #wallx{opacity:0}
+#fs{display:inline-flex;align-items:center;justify-content:center;width:var(--h);padding:0}
+@media (max-width:480px){#fs{display:none}}
+.zoom{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:56px 16px 16px;background:var(--bg);cursor:zoom-out}
+.zbox{width:min(100%,calc((100dvh - 150px) * 2),1600px)}
+.zbar{display:flex;gap:22px;font:600 15px ui-monospace,Menlo,monospace}
+.zbar a{color:var(--acc);padding:6px 2px;cursor:pointer}
+.zbar a[hidden],.zalert[hidden]{display:none}
+.zalert{align-self:center;padding:5px 10px;border-radius:4px;background:#ff4a3d;color:#1d1f24;font:700 14px ui-monospace,Menlo,monospace;letter-spacing:.12em}
+.zalert[data-alert=diverting],.zalert[data-alert=maybe]{background:#ffb02e}
+.zx{position:absolute;top:12px;right:16px;min-width:40px;min-height:40px;font-size:16px}
+/* Single: one zoom-size card in the grid's place, between the header and the ticker */
+main.single{display:flex;justify-content:center;align-items:center;min-height:calc(100dvh - var(--top,60px) - var(--tk,0px))}
+.single{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;cursor:pointer;touch-action:pan-y;user-select:none}
+.single[hidden]{display:none}
+.smap{width:100%;height:calc(100dvh - var(--tk,0px) - 44px)}.smap[hidden]{display:none}.smap .mapwrap,.smap .mapc{display:block;width:100%;height:100%}
+.single .zbox{width:min(100%,calc((100dvh - var(--top,60px) - var(--tk,0px) - 100px) * 2),1600px)}
+.single.tall .zbox{width:min(100%,calc((100dvh - var(--top,60px) - var(--tk,0px) - 90px) * 1.09))}
+.zpos{align-self:center;min-width:3ch;color:var(--dim);font:600 14px ui-monospace,Menlo,monospace}
+.zpos:empty{display:none}
+.zstar{background:none;border:1px solid var(--line);border-radius:50%;width:34px;height:34px;color:var(--dim);font:16px system-ui;cursor:pointer;align-self:center}
+.zstar.on{color:#1d1f24;background:var(--acc);border-color:var(--acc)}
+.zstar[hidden]{display:none}
+.zshare{background:none;border:0;color:var(--acc);padding:6px 2px;font:inherit;text-decoration:underline;cursor:pointer}
+.zshare[hidden]{display:none}
+/* an import's one-line offer (top), and a passing line like "Link copied" (bottom); both over full screen */
+.imp{position:fixed;z-index:40;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;padding:10px 14px;background:var(--bar);border:1px solid var(--acc);border-radius:8px;box-shadow:0 8px 24px #0006;font-size:14px}
+.imp b{color:var(--acc)}
+.imp button{min-height:36px}
+.toast{position:fixed;z-index:40;left:50%;bottom:calc(56px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;background:var(--ink);color:#1d1f24;border-radius:18px;font:600 14px system-ui;box-shadow:0 6px 18px #0006;pointer-events:none}
+.toast[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.zoom{animation:zin .2s ease-out}}
+@keyframes zin{from{opacity:0}}
+@media (max-width:640px){header{gap:10px 8px;padding:10px 12px}.loc{flex:1 1 0}.seg button{padding:6px 10px}main,main.flapmode{padding:12px;grid-template-columns:1fr}input[type=range]{width:110px}header{--h:40px}}
+@media (max-width:419px){#findme{padding:0 11px}#findme .ft{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.rest,header.shut .rest{transition:none}.card{transition:none}.loc.wait #locname,.loc.wait #findme .dot{animation:none}}
+
+/* header v2: one row; the location button opens search (airport, city, flight), Find me, range and to/from */
+.loc{position:relative;flex:0 1 auto;max-width:none}
+#where{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:var(--h);padding:0 12px;background:none;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:600 13px system-ui;cursor:pointer}
+#where:hover,#where[aria-expanded=true]{border-color:var(--acc)}
+#where .dot{color:var(--acc)}
+#where #locname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#where .car{color:var(--dim);font-size:10px}
+.meta{font:600 13px ui-monospace,Menlo,monospace;color:var(--dim);white-space:nowrap;cursor:pointer}
+#count:not(:empty)::before{content:' · '}
+.locpanel{position:absolute;top:calc(100% + 8px);left:0;z-index:15;width:340px;max-width:calc(100vw - 24px);display:grid;gap:12px;padding:14px;background:var(--bar);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0006}
+.locpanel[hidden]{display:none}
+.locpanel .combo{display:block}
+.locpanel #apt{width:100%;height:42px;font:600 15px system-ui;text-transform:none}
+.locpanel .opts{width:100%}
+.locpanel #findme{justify-content:flex-start;border-color:var(--line);color:var(--ink);width:100%}
+.locpanel #findme .dot{color:var(--acc)}
+.locpanel .ctl{gap:10px}
+.locpanel input[type=range]{flex:1;width:auto}
+.locpanel .val{font:600 13px ui-monospace,Menlo,monospace;color:var(--ink);min-width:52px;text-align:right}
+.locpanel .ck1{cursor:pointer}
+.locpanel .ck1:has(input:disabled){opacity:.5;cursor:default}
+.seg.ico button{display:inline-flex;align-items:center;padding:0 10px}
+.seg.ico svg{width:16px;height:16px;fill:currentColor}
+@media (max-width:640px){header{flex-wrap:nowrap}.meta{display:none}.loc{flex:1 1 auto;min-width:0}.tools{order:0;flex-basis:auto;margin-left:auto;gap:6px}.brand{font-size:0}.brand .up{font-size:20px;margin:0}.seg.ico button{padding:0 8px}.locpanel{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+
+/* Map (prototype): one dot-matrix panel filling the room between the header and the ticker */
+main.map{display:block;padding:0}
+main.map .mapwrap{height:calc(100dvh - var(--top, 64px) - var(--tk, 0px))}
+main.map .mapc{display:block;width:100%;height:100%}
+main.map ~ .credit{display:none}
+#layout.dim{opacity:.45}
+
+/* Following: the ★ button's panel lists followed flights (it replaces the chips row) */
+.favwrap{position:relative}
+#favs{height:var(--h);padding:0 12px;font-size:15px;gap:6px;color:var(--acc)}
+#favn{font:600 13px ui-monospace,Menlo,monospace;color:var(--ink)}
+#favn:empty{display:none}
+.favpanel{position:absolute;top:calc(100% + 8px);right:0;z-index:15;width:380px;max-width:calc(100vw - 24px);padding:14px;background:var(--bar);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #0006;display:grid;gap:10px}
+.favpanel[hidden]{display:none}
+.favpanel .fh{display:flex;flex-direction:column;gap:2px}
+.favpanel .fh b{font:600 14px system-ui;color:var(--ink)}
+.favpanel .fnote,.favpanel .fempty{font-size:12px;color:var(--dim);margin:0}
+.favpanel .fadd{display:flex;gap:8px}
+.favpanel #favadd{flex:1;width:auto;height:38px;font:600 14px system-ui;text-transform:none}
+.favpanel #favadd.bad{border-color:#e2433a}
+.favpanel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:min(50vh,420px);overflow-y:auto}
+.favpanel li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 10px;background:var(--field);border:1px solid var(--line);border-radius:6px}
+.favpanel li .ic{color:var(--acc);font-size:15px}
+.favpanel li .nm{min-width:0;font:600 14px ui-monospace,Menlo,monospace;color:var(--ink)}
+.favpanel li .st{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.favpanel li button{background:none;border:1px solid var(--line);border-radius:5px;color:var(--ink);font:600 12px system-ui;min-height:32px;padding:0 10px;cursor:pointer}
+.favpanel li button:disabled{opacity:.4;cursor:default}
+.favpanel li .rm{border:0;color:var(--dim);font-size:14px;min-width:32px}
+.favpanel li .rm:hover{color:var(--ink)}
+.favpanel .ffoot{display:flex;justify-content:flex-end}
+.favpanel .ffoot[hidden]{display:none}
+@media (max-width:640px){#favs{padding:0 8px;gap:3px}.brand{display:none}#mode button{padding:0 8px;font-size:13px}.seg.ico button{padding:0 7px}header .tools{gap:5px}.favpanel{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+#locname .sub::before{content:' · '}
+@media (max-width:640px){#where{padding:0 8px;gap:5px}#where .car{display:none}#mode button{padding:0 7px}#locname:has(.sub) b{display:none}#locname .sub::before{content:''}#locname .sub{color:var(--acc);font-weight:600}}
+/* the text boxes are search fields (so Safari never offers passwords); no search-field chrome */
+input[type=search]{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;display:none}
+</style>
+</head>
+<body>
+<header id="bar">
+  <div class="brand">LOOK<b>UP</b><b class="up" aria-hidden="true">↑</b></div>
+  <div class="loc">
+    <button id="where" type="button" title="Location, range, follow a flight" aria-haspopup="dialog" aria-expanded="false" aria-controls="locpanel"><span class="dot" aria-hidden="true">◉</span><span id="locname"></span><span class="car" aria-hidden="true">▾</span></button>
+    <span class="meta" id="meta"><span id="rv"></span><span id="count"></span></span>
+    <div id="locpanel" class="locpanel" role="dialog" aria-label="Location and range" hidden>
+      <span class="combo"><input id="apt" type="search" name="lookup-place" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other" class="apt" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Airport, city or flight no." role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aptlist"><ul id="aptlist" class="opts" role="listbox" aria-label="Airports and flights" hidden></ul></span>
+      <button id="findme" type="button"><span class="dot" aria-hidden="true">◉</span> Use my location</button>
+      <label class="ctl">Range <input id="range" type="range" min="5" max="150" value="80"><span class="val" id="rv2"></span></label>
+      <label class="ctl ck1"><input id="only" type="checkbox" style="accent-color:var(--acc)" disabled> Only flights to or from this airport</label>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="favwrap"><button class="btn" id="favs" type="button" title="Following" aria-label="Following" aria-haspopup="dialog" aria-expanded="false" aria-controls="favpanel">★<span id="favn"></span></button>
+      <div id="favpanel" class="favpanel" role="dialog" aria-label="Following" hidden>
+        <div class="fh"><b>Following</b><span class="fnote">★ that flight number every day · ✈ this trip</span></div>
+        <div class="fadd"><input id="favadd" type="search" name="lookup-follow" enterkeyhint="go" data-1p-ignore data-lpignore="true" data-form-type="other" class="apt" placeholder="Flight no. (AC858) or aircraft code" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Follow a flight"><button type="button" id="favgo" class="btn">Follow</button></div>
+        <ul id="favlist"></ul>
+        <p class="fempty" id="favempty">Nothing followed yet. Follow from here, the location search, or a card's ★.</p>
+        <div class="ffoot"><button type="button" id="favclear" class="btn">Remove all</button></div>
+      </div>
+    </div>
+    <div class="seg ico" id="layout" aria-label="Layout"><button type="button" data-l="board" title="Board" aria-label="Board"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="6" height="5" rx="1"/><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="1" y="9" width="6" height="5" rx="1"/><rect x="9" y="9" width="6" height="5" rx="1"/></svg></button><button type="button" data-l="single" title="Single" aria-label="Single"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="14" height="10" rx="1.5"/></svg></button></div>
+    <div class="seg" id="mode"><button type="button" data-m="matrix">Matrix</button><button type="button" data-m="flap">Flap</button><button type="button" data-m="map">Map</button></div>
+    <button class="btn" id="fs" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="btn" id="gear" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="prefs">⚙</button>
+  </div>
+  <div hidden><button id="snd" type="button"></button><button id="share" type="button"></button></div>
+  <div class="chips" id="chips" aria-label="Following" hidden></div>
+</header>
+<main id="grid"></main>
+<div id="more"></div>
+<footer class="credit">by <a href="https://chadworthman.com" rel="author">chadworthman.com</a> · <a href="/guide/">guide</a> · <a href="https://github.com/chadworthman/lookup" rel="noopener">github</a> · data <a href="https://adsb.lol" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" rel="noopener">adsb.fi</a>, <a href="https://www.adsbdb.com" rel="noopener">adsbdb</a></footer>
+<button id="wallx" type="button" aria-label="Leave full screen" title="Leave full screen">✕</button>
+<div id="wallhint" aria-hidden="true">↑↓ delay · V view · S single · R refresh<span id="mhint" hidden> · M sound</span> · F or ✕ exit · <a href="https://chadworthman.com" tabindex="-1">chadworthman.com</a></div>
+<div id="xmas" hidden aria-label="Merry Christmas"><div></div></div>
+<div id="ticker" aria-hidden="true"></div>
+<script type="module">
+  // ?demo=1 shows sample flights in the matrix view (it brings its own page); otherwise the app.
+  if (new URLSearchParams(location.search).has('demo')) {
+    for (const id of ['bar', 'grid', 'more']) document.getElementById(id).remove();
+    import('./js/demo.js');
+  } else import('./js/app.js');
+</script>
+</body>
+</html>

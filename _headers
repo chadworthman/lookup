@@ -1,0 +1,15 @@
+# Browser caching (the edge's own caching is Spacefast's). Blocks must not overlap: every matching block applies.
+# Map tiles never change in place (a new format gets a new folder), so a year.
+/geo/v1/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Data files and images change rarely: a day.
+/data/*
+  Cache-Control: public, max-age=86400
+
+/img/*
+  Cache-Control: public, max-age=86400
+
+# Airline logos, proxied from the open collection (sf.jsonc): a week.
+/logos/*
+  Cache-Control: public, max-age=604800

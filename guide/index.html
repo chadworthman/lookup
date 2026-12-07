@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>lookup · guide</title>
+<meta name="description" content="How to use lookup: find planes overhead, the three views, reading a card, following flights, full screen on a wall, hotkeys, and what the screens mean.">
+<link rel="canonical" href="https://lookup.space.fast/guide/">
+<meta name="theme-color" content="#404752">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="lookup · guide">
+<meta property="og:description" content="Every plane overhead on a retro display. How it works, in one page.">
+<meta property="og:image" content="https://lookup.space.fast/img/og.png">
+<style>
+:root{--bg:#353b45;--bar:#404752;--ink:#e6e9ee;--dim:#a3abb8;--acc:#ff9b3d;--line:#525a67;--panel:#2c313a;--grid:#3d434d;--red:#ff6b5e;--amb:#ffc23d}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif}
+a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:2px}
+a:hover{text-decoration-color:var(--acc)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 18px;background:var(--bar);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.brand{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--acc)}
+header h1{margin:0;font:600 14px system-ui;color:var(--dim)}
+header .open{margin-left:auto;font:600 13px ui-monospace,Menlo,monospace;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+nav{display:flex;flex-wrap:wrap;gap:4px;width:100%;padding-top:4px}
+nav a{font:600 13px ui-monospace,Menlo,monospace;color:var(--dim);text-decoration:none;padding:7px 10px;border-radius:6px;border:1px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a[aria-current]{color:var(--ink);background:var(--panel);border-color:var(--line)}
+main{max-width:1120px;margin:0 auto;padding:18px 18px 28px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:center;margin-bottom:18px}
+.hero img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+.hero p{margin:0 0 10px;color:var(--dim)}
+.hero .lede{font-size:19px;line-height:1.35;color:var(--ink)}
+.hero .lede b{color:var(--acc);font-weight:600}
+section{margin-bottom:28px}
+.js section{display:none;margin:0}
+.js section.on{display:block}
+h2{font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:var(--acc);margin:0 0 12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.box h3{margin:0 0 6px;font:600 14px system-ui}
+.box p{margin:0 0 6px;color:var(--dim)}
+.box p:last-child{margin-bottom:0}
+.box ul{margin:0;padding-left:18px;color:var(--dim)}
+.box li{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--grid)}
+tr:last-child td{border-bottom:0}
+th{color:var(--dim);font-weight:600;font-size:12px}
+td:first-child{white-space:nowrap}
+td:last-child{color:var(--dim)}
+code{overflow-wrap:anywhere}
+code,kbd,.m{font:600 13px ui-monospace,Menlo,monospace;color:var(--ink)}
+kbd{display:inline-block;min-width:24px;text-align:center;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--bg)}
+.led{font:700 13px ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.red{color:var(--red)}.amb{color:var(--amb)}.acc{color:var(--acc)}
+.note{font-size:13px;color:var(--dim);margin:12px 2px 0}
+footer{max-width:1120px;margin:0 auto;padding:6px 18px 30px;font-size:12px;color:var(--dim);text-align:center}
+footer a{color:var(--dim)}footer a[rel=author]{color:var(--acc);text-decoration:none}
+@media (max-width:820px){.hero{grid-template-columns:1fr}.hero .lede{font-size:17px}}
+@media (max-width:560px){main{padding:12px}header{padding:10px 12px}nav a{padding:8px 9px}td:first-child{white-space:normal}.cols{grid-template-columns:1fr}}
+</style>
+<script>document.documentElement.className='js'</script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../">LOOK<b>UP</b><b>↑</b></a><h1>Guide</h1>
+  <a class="open" href="../">Open lookup ↑</a>
+  <nav aria-label="Guide sections">
+    <a href="#start">Start</a><a href="#views">Views</a><a href="#cards">Cards</a><a href="#follow">Follow</a><a href="#wall">Wall</a><a href="#keys">Keys</a><a href="#trouble">Trouble</a><a href="#about">About</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <img src="../img/og.png" width="1200" height="630" alt="lookup near Toronto Pearson: the LED map with Lake Ontario and a dozen flights, beside an LED card and a split-flap card for Air Canada AC1370, Toronto to Cancún.">
+  <div>
+    <p class="lede">Every plane above you, live, on a <b>dot-matrix</b> card, a <b>split-flap</b> board or an LED <b>map</b>.</p>
+    <p>Free, no sign-up, any screen. Leave it on a tablet by the window.</p>
+  </div>
+</div>
+
+<section id="start">
+  <h2>START</h2>
+  <div class="cols">
+    <div class="box"><h3>Find planes</h3>
+      <p>Allow location and the planes nearby flip in, nearest first. Or tap <span class="m">◉</span> and search an airport, a city or a flight number.</p>
+      <p>Range runs 5–150 km. <i>Only flights to or from this airport</i> turns the board into its arrivals and departures.</p></div>
+    <div class="box"><h3>It remembers</h3>
+      <p>Airport, range, view and settings stay on this device. The home-screen app opens where you left it.</p>
+      <p>iPhone: Share → <i>Add to Home Screen</i> for no browser bars.</p></div>
+    <div class="box"><h3>Share a view</h3>
+      <p>Settings → <i>Share view</i>, or a card's <i>Share this flight</i>. Links carry the airport, never your location.</p>
+      <p>By hand: <code>?apt=YYZ&amp;r=40&amp;mode=flap&amp;layout=single&amp;only=1</code></p></div>
+  </div>
+</section>
+
+<section id="views">
+  <h2>VIEWS</h2>
+  <div class="cols">
+    <div class="box"><h3>Matrix</h3><p>A 128×64 LED panel per flight: logo in coloured dots, route, type, stats and a progress bar.</p></div>
+    <div class="box"><h3>Flap</h3><p>A 22×6 split-flap board. Letters flip into place; the airline logo is spread across the flaps. Flip sound in Settings or <kbd>M</kbd>.</p></div>
+    <div class="box"><h3>Map</h3><p>Every flight in range on a dot-matrix map with coasts, lakes and borders. Routes are faint curves. Hover or tap a plane to light its route; click for its card.</p></div>
+    <div class="box"><h3>Board or Single</h3><p><b>Board</b>: a card per flight. <b>Single</b>: one big card stepping through them, at the rotation delay (Settings → Rotate, 5–60 s or off).</p></div>
+  </div>
+</section>
+
+<section id="cards">
+  <h2>READING A CARD</h2>
+  <div class="cols">
+    <div class="box">
+      <table>
+        <tr><th>Line</th><th>Means</th></tr>
+        <tr><td>Logo · airline</td><td>Who's flying it. No logo: the airline's colours.</td></tr>
+        <tr><td class="m">AC1370 YYZ-CUN</td><td>Flight number and route.</td></tr>
+        <tr><td>Type</td><td>Aircraft model. Helicopters get a helicopter.</td></tr>
+        <tr><td>From / To</td><td>Cities. No route known? It still tells you what it can: <i>Departed Pearson</i>, <i>Landing at Toronto City</i>.</td></tr>
+        <tr><td>Stats row</td><td>Distance from you, altitude, heading, speed.</td></tr>
+        <tr><td class="m">~1h05 · ~2h10</td><td>Time in the air and time left. <span class="m">~</span> means estimate.</td></tr>
+        <tr><td class="m">2 min ago</td><td>Data is older than usual (the source is slow); it catches up on its own.</td></tr>
+      </table>
+    </div>
+    <div class="box">
+      <table>
+        <tr><th>Alert</th><th>Means</th></tr>
+        <tr><td class="led red">EMERGENCY - 7700</td><td>Squawking emergency.</td></tr>
+        <tr><td class="led red">RADIO FAILURE - 7600</td><td>Lost radio contact.</td></tr>
+        <tr><td class="led red">HIJACK - 7500</td><td>Hijack code. Usually a mis-key, rarely not.</td></tr>
+        <tr><td class="led amb">DIVERTING</td><td>Descending toward an airport off its route.</td></tr>
+        <tr><td class="led amb">DIVERTING?</td><td>That airport is on the way: likely a fuel stop.</td></tr>
+      </table>
+      <p class="note">Settings → Detail: <b>Low</b> fits the essentials, <b>High</b> rotates more lines. Units: metric, imperial or aviation, or each on its own.</p>
+    </div>
+  </div>
+</section>
+
+<section id="follow">
+  <h2>FOLLOW A FLIGHT</h2>
+  <div class="cols">
+    <div class="box"><h3>✈ This trip</h3><p>Follows one aircraft until it lands, anywhere in the world. Its card reads <i>Landed …</i> for half an hour, then the follow ends itself.</p></div>
+    <div class="box"><h3>★ Every day</h3><p>Follows a flight number whenever it flies (every day's AC858). Stays until you remove it.</p></div>
+    <div class="box"><h3>Where</h3><p>A card's menu, the location search (type a flight number), or the <span class="m">★</span> button: add by flight number or aircraft code, see what each is doing now, show its card, remove one or all. Followed flights come first.</p></div>
+    <div class="box"><h3>Move devices</h3><p>Settings → Share &amp; backup: copy settings as a link, download a file, import either. Follows come along.</p></div>
+  </div>
+</section>
+
+<section id="wall">
+  <h2>ON THE WALL</h2>
+  <div class="cols">
+    <div class="box"><h3>Full screen</h3>
+      <p><span class="m">⛶</span> in the header or <kbd>F</kbd>. Tap and <span class="m">✕</span>, <kbd>F</kbd> or <kbd>Esc</kbd> to leave. The screen stays awake.</p>
+      <p>In Single, full screen alternates each flight's card with the map, that flight lit.</p></div>
+    <div class="box"><h3>Ticker</h3>
+      <p>Along the bottom: alerts, followed flights, your airport's next arrival and departure, weather in plain words, records, counts and the time. Pick which, three speeds, three sizes.</p></div>
+    <div class="box"><h3>Christmas</h3>
+      <p>Nov 24 – Jan 6 a little LED village (northern lights, a reindeer, an elf) takes over now and then. <code>?xmas=0</code> turns it off, <code>?xmas=1</code> forces it.</p>
+      <p>The village alone: <a href="../christmasdisplay/">/christmasdisplay/</a>, light enough for a Raspberry Pi.</p></div>
+  </div>
+</section>
+
+<section id="keys">
+  <h2>HOTKEYS</h2>
+  <div class="box">
+    <table>
+      <tr><td><kbd>F</kbd></td><td>Full screen on and off</td></tr>
+      <tr><td><kbd>V</kbd></td><td>Matrix → Flap → Map</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Board ↔ Single</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Refresh now</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Flip sound (Flap)</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Rotation delay (down to 0 stops it)</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next card (Single)</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Pause / resume (Single)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Leave full screen, close a panel</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="trouble">
+  <h2>WHAT AM I LOOKING AT</h2>
+  <div class="box">
+    <table>
+      <tr><th>You see</th><th>Why</th></tr>
+      <tr><td class="led">SKIES CLEAR</td><td>Nothing in range. Enjoy the quiet, or widen the range.</td></tr>
+      <tr><td class="led">NO SIGNAL</td><td>The data cache can't be reached. It keeps trying.</td></tr>
+      <tr><td class="led">BLOCKED</td><td>The network edge refused this device (often a VPN or privacy browser tripping a bot check). Another network or browser usually works.</td></tr>
+      <tr><td>A plane is missing</td><td>Parked aircraft and ground vehicles are hidden by default: Settings → Include. Some aircraft don't broadcast a position.</td></tr>
+      <tr><td>No route</td><td>Not every flight number is on file. It's asked again after 30 minutes. Meanwhile the card says what it can from nearby airports.</td></tr>
+      <tr><td>Wrong-looking route</td><td>One flight number can fly several legs a day; lookup picks the leg the plane is on. Rarely, the sources are behind.</td></tr>
+      <tr><td>Location refused</td><td>Search an airport or city instead; it works the same.</td></tr>
+      <tr><td>Planes glide, then nudge</td><td>Positions arrive about once a minute and are smoothed between.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="about">
+  <h2>ABOUT</h2>
+  <div class="cols">
+    <div class="box"><h3>Privacy</h3><p>Your location never leaves the device. The page only asks for a ~55 km grid square, shared by everyone in it. No accounts, no sign-up.</p></div>
+    <div class="box"><h3>lookup-cache</h3>
+      <p>The page never calls the flight sources itself. A small shared cache does, once a minute per area for everyone, so a busy airport answers as fast as a quiet field and the free sources aren't asked twice.</p>
+      <ul>
+        <li>Routes kept a week, aircraft a month, weather 10 minutes</li>
+        <li>An hourly cap on trips upstream; past it, the last answer with its age</li>
+        <li>Answers only lookup's page; scripts are turned away</li>
+        <li>Stores nothing about visitors</li>
+      </ul>
+      <p>Live numbers: <a href="../report/">/report/</a>.</p></div>
+    <div class="box"><h3>Data</h3>
+      <ul>
+        <li>Positions: <a href="https://adsb.lol" rel="noopener">adsb.lol</a> (ODbL), <a href="https://adsb.fi" rel="noopener">adsb.fi</a></li>
+        <li>Routes: <a href="https://github.com/vradarserver/standing-data" rel="noopener">VRS standing data</a>, <a href="https://www.adsbdb.com" rel="noopener">adsbdb</a></li>
+        <li>Weather: <a href="https://aviationweather.gov" rel="noopener">aviationweather.gov</a></li>
+        <li>Map: <a href="https://www.naturalearthdata.com" rel="noopener">Natural Earth</a></li>
+        <li>Airlines &amp; airports: <a href="https://openflights.org" rel="noopener">OpenFlights</a>, <a href="https://ourairports.com" rel="noopener">OurAirports</a></li>
+        <li>Logos: <a href="https://github.com/Jxck-S/airline-logos" rel="noopener">Jxck-S/airline-logos</a></li>
+      </ul></div>
+  </div>
+  <p class="note">Source: <a href="https://github.com/chadworthman/lookup" rel="noopener">github.com/chadworthman/lookup</a>. Forks and pull requests welcome. A hobby project. Not affiliated with any airline or display maker. Slava Ukraini.</p>
+</section>
+</main>
+<footer>by <a href="https://chadworthman.com" rel="author">chadworthman.com</a> · <a href="../">lookup</a> · <a href="../report/">report</a> · <a href="https://github.com/chadworthman/lookup" rel="noopener">github</a></footer>
+<script>
+// Tabs: one section at a time, chosen by the hash (so /guide/#keys links straight there); every section shows without JS.
+const ids = [...document.querySelectorAll('main section')].map((s) => s.id);
+function show() {
+  const id = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : ids[0];
+  for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === id);
+  for (const a of document.querySelectorAll('nav a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+}
+addEventListener('hashchange', () => { show(); scrollTo({ top: 0 }); });
+show();
+</script>
+</body>
+</html>

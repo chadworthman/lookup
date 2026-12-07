@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>lookup · report</title>
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#353b45;--bar:#404752;--ink:#e6e9ee;--dim:#a3abb8;--acc:#ff9b3d;--line:#525a67;--panel:#1f2228;--hit:#3596cc;--up:#e07b1f;--grid:#3a3f48}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--bar);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.brand{font:700 15px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--acc)}
+header h1{margin:0;font:600 14px system-ui;color:var(--dim)}
+header .at{margin-left:auto;font:600 12px ui-monospace,Menlo,monospace;color:var(--dim)}
+main{max-width:1200px;margin:0 auto;padding:16px 18px 40px;display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--dim)}
+.tile .v{font:700 26px ui-monospace,Menlo,monospace;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--dim);margin-top:2px}
+.tile.warn .v{color:var(--acc)}
+.charts{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:relative}
+.panel h2{margin:0 0 2px;font:600 13px system-ui}
+.panel .sub{font-size:12px;color:var(--dim);margin-bottom:8px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--dim);font:11px ui-monospace,Menlo,monospace}
+.tip{position:absolute;pointer-events:none;background:#0b0c0e;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:12px ui-monospace,Menlo,monospace;white-space:nowrap;z-index:3}
+.tip[hidden]{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid)}
+th{color:var(--dim);font-weight:600;font-size:12px}
+td.n{text-align:right;font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.err{color:#ff8a7a}
+.note{font-size:12px;color:var(--dim)}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media (max-width:640px){main{padding:12px}.tile .v{font-size:22px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../">LOOK<b>UP</b><b>↑</b></a><h1>Report</h1><span class="at" id="at">loading</span></header>
+<main>
+  <section class="tiles" id="tiles" aria-label="This hour"></section>
+  <section class="charts">
+    <div class="panel"><h2>Visitors</h2><div class="sub">distinct visitors per hour, last 24 h</div><div id="c-vis"></div></div>
+    <div class="panel"><h2>Requests</h2><div class="sub">answered from the cache vs. fetched upstream, per hour</div>
+      <div class="legend"><span><i style="background:var(--hit)"></i>from cache</span><span><i style="background:var(--up)"></i>fetched</span></div><div id="c-req"></div></div>
+    <div class="panel"><h2>Upstream errors</h2><div class="sub">failed trips per hour (rate limits included)</div><div id="c-err"></div></div>
+    <div class="panel"><h2>Upstream time</h2><div class="sub">average ms per trip, per hour</div><div id="c-ms"></div></div>
+  </section>
+  <section class="charts">
+    <div class="panel"><h2>Busiest areas</h2><div class="sub">refreshes this hour (last hour when quiet), by the nearest airport</div><table id="top"></table></div>
+    <div class="panel"><h2>Recent upstream errors</h2><div class="sub">newest first</div><table id="errs"></table></div>
+  </section>
+  <p class="note">Visitors are counted by a hashed fingerprint (network, browser), never an address: people on one network with the same browser count once. Times are local; hours are UTC-aligned. Refreshes every minute.</p>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script type="module">
+import { baseFor } from '../js/api.js';
+const BASE = baseFor(location.hostname), CAP = 3000;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString();
+const hh = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric' });
+const tm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+let airports = null;
+const loadAirports = () => (airports ||= fetch('../data/airports.json').then((r) => r.json()).catch(() => ({})));
+
+// one bar chart (single series, or two stacked): 4px rounded tops, 2px gaps, recessive grid, hover tooltip per bar
+function bars(el, rows, series, { unit = '' } = {}) {
+  const W = 560, H = 170, L = 34, B = 20, n = rows.length, bw = (W - L) / n;
+  const tot = rows.map((r) => series.reduce((a, s) => a + (r[s.key] || 0), 0));
+  const max = Math.max(1, ...tot), step = niceStep(max), top = Math.ceil(max / step) * step;
+  const y = (v) => H - B - (v / top) * (H - B - 8);
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  let m = '';
+  rows.forEach((r, i) => {
+    let base = 0;
+    const x = L + i * bw + 1, w = Math.max(1, bw - 2);
+    series.forEach((s, j) => {
+      const v = r[s.key] || 0;
+      if (!v) return;
+      const y0 = y(base), y1 = y(base + v), last = j === series.length - 1 || series.slice(j + 1).every((t) => !r[t.key]);
+      const h = y0 - y1 - (j ? 1 : 0);
+      m += last ? `<path d="M${x},${y0 - (j ? 1 : 0)}V${y1 + 2}q0,-2 2,-2H${x + w - 2}q2,0 2,2V${y0 - (j ? 1 : 0)}Z" fill="${s.colour}"/>` : `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0, h)}" fill="${s.colour}"/>`;
+      base += v;
+    });
+    if (i % Math.ceil(n / 8) === 0) m += `<text x="${x + w / 2}" y="${H - 5}" text-anchor="middle">${hh(r.h)}</text>`;
+    m += `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="0" width="${bw}" height="${H - B}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map((s) => s.name).join(', ')} per hour">${g}${m}</svg>`;
+  const tip = $('tip'), panel = el.closest('.panel');
+  el.querySelectorAll('.hit').forEach((b) => {
+    b.addEventListener('pointerenter', () => {
+      const r = rows[+b.dataset.i];
+      tip.innerHTML = `<b>${hh(r.h)}</b><br>` + series.map((s) => `<span style="color:${s.colour}">■</span> ${s.name}: ${fmt(r[s.key])}${unit}`).join('<br>');
+      tip.hidden = false;
+      const pb = panel.getBoundingClientRect(), bb = b.getBoundingClientRect();
+      tip.style.left = `${Math.min(pb.right - 170, bb.left + bb.width / 2 + 8) + scrollX}px`;
+      tip.style.top = `${bb.top + scrollY + 10}px`;
+      b.setAttribute('fill', 'rgba(255,255,255,.05)');
+    });
+    b.addEventListener('pointerleave', () => { tip.hidden = true; b.setAttribute('fill', 'transparent'); });
+  });
+}
+function niceStep(max) {
+  const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
+  return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p);   // counts: whole steps
+}
+function tile(k, v, s = '', warn = false) { return `<div class="tile${warn ? ' warn' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+// a cell centre "47.75_-52.75" named by its nearest airport
+function cellName(cell, apts) {
+  const [lat, lon] = cell.split('_').map(Number);
+  let best = null, bd = Infinity;
+  for (const c in apts) { const a = apts[c], d = (a[0] - lat) ** 2 + ((a[1] - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best ? `${best} · ${apts[best][2]}` : cell;
+}
+
+async function load() {
+  let r;
+  try { r = await (await fetch(`${BASE}/api/report?hours=24`)).json(); } catch { $('at').textContent = 'cache unreachable'; return; }
+  if (!r || !r.series) { $('at').textContent = 'no report'; return; }
+  const h = r.hour, req = h.hits + h.misses, ratio = req ? Math.round((100 * h.hits) / req) : 0;
+  $('at').textContent = `updated ${tm(r.at)}`;
+  $('tiles').innerHTML = [
+    tile('Visitors today', fmt(r.visitors.today), `${fmt(r.visitors.yesterday)} yesterday`),
+    tile('Visitors this hour', fmt(h.visitors)),
+    tile('Cache hit ratio', `${ratio}%`, `${fmt(req)} requests this hour`),
+    tile('Upstream trips', fmt(h.trips), `of ${fmt(CAP)} an hour`, h.trips > CAP * 0.8),
+    tile('Upstream errors', fmt(h.upErr), `${fmt(h.rateLimited)} rate-limited`, h.upErr > 0),
+    tile('Upstream time', `${fmt(h.msAvg)} ms`, 'average per trip'),
+    tile('Clients limited', fmt(h.limited), 'trips refused (budget)', h.limited > 0),
+    tile('Active areas', fmt(r.cells.active), 'in the last hour'),
+  ].join('');
+  const rows = r.series;
+  bars($('c-vis'), rows, [{ key: 'visitors', name: 'visitors', colour: 'var(--hit)' }]);
+  bars($('c-req'), rows, [{ key: 'hits', name: 'from cache', colour: 'var(--hit)' }, { key: 'misses', name: 'fetched', colour: 'var(--up)' }]);
+  bars($('c-err'), rows, [{ key: 'upErr', name: 'errors', colour: 'var(--up)' }]);
+  bars($('c-ms'), rows, [{ key: 'msAvg', name: 'avg', colour: 'var(--hit)' }], { unit: ' ms' });
+  const apts = await loadAirports(), top = r.cells.top.length ? r.cells.top : r.cells.lastHour;
+  $('top').innerHTML = `<tr><th>Area</th><th style="text-align:right">Refreshes</th></tr>` + (top.length ? top.map(([c, n]) => `<tr><td>${cellName(c, apts)}</td><td class="n">${fmt(n)}</td></tr>`).join('') : '<tr><td colspan="2" class="note">none yet</td></tr>');
+  $('errs').innerHTML = `<tr><th>Time</th><th>Source</th><th>What</th></tr>` + (r.errs.length ? r.errs.slice(0, 12).map((e) => `<tr><td>${tm(e.t)}</td><td>${e.src}</td><td class="err">${(e.st ? e.st + ' ' : '') + e.msg}</td></tr>`).join('') : '<tr><td colspan="3" class="note">none</td></tr>');
+}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 60e3);
+</script>
+</body>
+</html>
