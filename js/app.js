@@ -893,12 +893,11 @@ function setWall(on) {
   keepAwake();
   if (on) scheduleXmas(); else endXmas(true);
 }
-// The Christmas interlude (Nov 24 to Jan 6; ?xmas=1 forces it, ?xmas=0 turns it off): on the wall, once a rotation (Single: every
+// The Christmas interlude (off by default; ?xmas=1 turns it on): on the wall, once a rotation (Single: every
 // flight once) or once a minute, whichever is longer, the display gives way to the season's picture for a while, then comes back:
 // the LED village in Matrix and Map, the split-flap greeting in Flap. A tap ends it early.
 const XMAS_Q = new URLSearchParams(location.search).get('xmas');
-const xmasSeason = (d = new Date()) => (XMAS_Q === '1' ? true : XMAS_Q === '0' ? false
-  : (d.getMonth() === 10 && d.getDate() >= 24) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6));
+const xmasSeason = () => XMAS_Q === '1';
 const XMAS_SHOW = { led: 27000, flap: 14000 };
 let xmasView = null, xmasTimer = 0;
 const rotationMs = () => (single ? view?.rotationMs?.() || 0 : 0);
