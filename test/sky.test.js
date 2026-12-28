@@ -158,3 +158,8 @@ test('bend leaves and arrives on the headings given, and ends where it should', 
   assert.ok(Math.abs(Math.atan2(last[0] - before[0], last[1] - before[1]) - Math.PI / 2) < 0.12, 'arrives eastbound');
   for (let i = 1; i < p.length - 1; i++) { const d = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]); assert.ok(Math.abs(d(p[i - 1], p[i]) - d(p[i], p[i + 1])) < 0.25, 'no sharp corner'); }
 });
+
+test('few aircraft are drawn larger', () => {
+  assert.equal(S.roomy(1), 1.8); assert.equal(S.roomy(8), 1.8); assert.equal(S.roomy(30), 1); assert.equal(S.roomy(200), 1);
+  assert.ok(S.roomy(12) > S.roomy(20));
+});

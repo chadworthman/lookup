@@ -51,7 +51,8 @@ export function mountSkyModel(container, { single = false, delayS = 10, onSingle
     const most = Math.max(0, STEPS.findLastIndex((v) => v * 37.6 * perMetre <= 130)), at = Math.min(STEPS.indexOf(chosen), most);
     si.min = Math.max(0, Math.min(FIRST, most - 2)); si.max = most; si.value = at;
     // zooming in magnifies the ground, not the aircraft: they keep their size on screen, so the multiple falls
-    times = STEPS[at] / Math.max(1, zoom);
+    const n = [...all.values()].filter((p) => !p.gone).length;
+    times = STEPS[at] * (n ? S.roomy(n) : 1) / Math.max(1, zoom);
     const r = times < 20 ? 1 : times < 100 ? 5 : 10, t = `${Math.round(times / r) * r}×`;
     if (sn.textContent !== t) { sn.textContent = t; si.setAttribute('aria-valuetext', t.replace('×', ' times')); }
   }
@@ -691,7 +692,7 @@ export function mountSkyModel(container, { single = false, delayS = 10, onSingle
     const q = P(...p.pos);
     p.X = q[0]; p.Y = q[1]; p.z = q[2];
     const base = Math.max(16, p.sh.L * grown / Math.max(1, zoom) * K / zoomK / (frame.rangeKm * 1000));
-    p.px = base * (1 + (isSel(p) ? (clamp((phone ? 100 : 150) * times / 250 / Math.sqrt(Math.max(1, zoom)), phone ? 48 : 64, 260) / base - 1) * focusT : 0));   // picked out, but it goes by the slider and the zoom too
+    p.px = base * (1 + (isSel(p) ? (clamp((phone ? 100 : 150) * grown / 250 / Math.max(1, zoom) ** 1.5, phone ? 48 : 64, 260) / base - 1) * focusT : 0));   // picked out, but it goes by the slider and the zoom too
     if (tailT) p.px += (Math.max(isSel(p) ? (phone ? 56 : 72) : 32, p.sh.L * 1.7 * K / (frame.rangeKm * 1000)) - p.px) * tailT;
   }
   // the one selected: the shortest way from where it left (solid) and on to where it's going (dashed), as far as the board goes,

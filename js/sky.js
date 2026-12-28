@@ -27,6 +27,8 @@ export function bend(a, ha, b, hb, n = 8, swing = 1) {   // swing: how wide it t
     return [0, 1].map((j) => a[j] * (1 - k) + b[j] * k + p[j] * l + q[j] * m).concat(a[2] + (b[2] - a[2]) * t);
   });
 }
+// Aircraft are drawn larger when there are few of them: 1.8 times up to 8, as set from 30
+export const roomy = (n) => 1 + 0.8 * Math.min(1, Math.max(0, (30 - n) / 22));
 export const bearingOf = ({ e, n }) => (Math.atan2(e, n) / RAD + 360) % 360;
 // across: west left, east right, you in the middle; the edge of the range a little in from the side
 export const xOf = (e, rangeKm, W) => W / 2 + (e / rangeKm) * (W / 2 - (W <= 640 ? 14 : 70));
