@@ -45,10 +45,16 @@ test('terrain: tile sums and heights', async () => {
   }
 });
 
-test('the live site gets its ground through itself, local dev from the source', async () => {
-  const { sources } = await import('../js/terrain.js'), live = sources('lookup.space.fast'), dev = sources('localhost');
-  assert.equal(live.relief(8, 90, 89), '/ground/relief/8/90/89.png');
-  assert.equal(live.photo(8, 90, 89), '/ground/photo/8/89/90.jpg');
-  assert.match(dev.relief(8, 90, 89), /^https:\/\/s3\.amazonaws\.com\/.*\/8\/90\/89\.png$/);
-  assert.match(dev.photo(8, 90, 89), /^https:\/\/tiles\.maps\.eox\.at\/.*\/8\/89\/90\.jpg$/);
+test('ground tiles are asked for the right way round', async () => {
+  const { RELIEF, PHOTO } = await import('../js/terrain.js');
+  assert.match(RELIEF(8, 90, 89), /^https:\/\/s3\.amazonaws\.com\/.*\/8\/90\/89\.png$/);
+  assert.match(PHOTO(8, 90, 89), /^https:\/\/tiles\.maps\.eox\.at\/.*\/8\/89\/90\.jpg$/);   // row, then column
+});
+
+test('the middle of a relief keeps its heights', async () => {
+  const { middle } = await import('../js/terrain.js'), slope = (e, n) => 100 + 50 * e - 20 * n;
+  const rel = { base: 30, h: 1, deep: 2, at: (e, n, h) => (h === 2 ? -1 : 1) * slope(e, n) }, m = middle(rel, 0.25, 5);
+  assert.equal(m.base, 30);
+  assert.equal(m.h[24], slope(0.25, 0.25)); assert.equal(m.h[0], slope(-0.25, -0.25)); assert.equal(m.deep[12], -100);
+  assert.equal(m.at(1, 0), slope(0.25, 0));
 });

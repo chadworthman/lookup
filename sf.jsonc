@@ -2,10 +2,6 @@
   // Airline logos from the open Jxck-S/airline-logos collection, served from this site so the edge shares one copy and
   // browsers keep it (_headers): /logos/ACA.png -> flightaware_logos/ACA.png
   "rewrites": [
-    { "source": "/logos/*", "destination": "https://raw.githubusercontent.com/Jxck-S/airline-logos/main/flightaware_logos/:splat", "cache": "shared" },
-    // Sky's ground (js/terrain.js), so Amazon and EOX see this site, not its visitors. The edge won't share EOX's (it sends
-    // Vary: Origin), so the page keeps tiles itself
-    { "source": "/ground/relief/*", "destination": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/:splat", "cache": "shared" },
-    { "source": "/ground/photo/*", "destination": "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/:splat", "cache": "shared" }
+    { "source": "/logos/*", "destination": "https://raw.githubusercontent.com/Jxck-S/airline-logos/main/flightaware_logos/:splat", "cache": "shared" }
   ]
 }

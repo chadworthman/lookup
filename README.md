@@ -67,8 +67,9 @@ How to use it: [lookup.space.fast/guide/](https://lookup.space.fast/guide/).
   shared by every card; a flap board draws at 2× at most and only while near the screen. A busy airport's whole board is
   ~1.3 MB of canvas in LED and ~5 MB in flap, so switching views stays quick on a phone.
 - **Your location stays yours.** The page only ever sends a 0.5° grid cell (~55 km) to the cache; the nearest airport's
-  weather is picked in the browser. Sky's ground is the one finer thing: map tiles around you, asked of this site (`sf.jsonc`
-  proxies `/ground/`), so Amazon and EOX never see the visitor. The browser keeps the last 800 or so tiles.
+  weather is picked in the browser. Sky's ground is the one finer thing: map tiles around you, asked of Amazon and EOX directly
+  (through this site they were refused in bursts and never cached). The browser keeps the last 2,500 or so tiles. In Follow and Tower
+  sharper ground is laid close to: under the aircraft as it goes, and finer still at the airport.
 - **Shared cache first.** lookup-cache asks the open sources once per area for everyone, about once a minute; the page
   smooths positions in between. Routes come first from static per-airline files (the standing data, rebuilt weekly), with adsbdb asked only when those don't fit; adsbdb answers are kept a week, aircraft details a month, weather 10 minutes. Each area's fetch radius adapts to how busy it is (about 80 aircraft an answer), so JFK answers
   as fast as a quiet field.

@@ -12,7 +12,7 @@ import { km } from '../geo.js';
 import { drawLevel, nameWinds } from './wind.js';
 import { cloudWorks, KINDS, PER, REACH } from '../clouds.js';
 import { starlight, litSide, phaseText, paintMoon, paintStar } from '../night.js';
-import { relief, photo, stage, PHOTO_CREDIT } from '../terrain.js';
+import { relief, photo, middle, stage, PHOTO_CREDIT } from '../terrain.js';
 import { backdrop, board, OUT, DEEP } from './board.js';
 import { closeness, taller, fieldFor, onFinal, settle, watchTower, timetable } from '../follow.js';
 import { mountTimetable } from './timetable.js';
@@ -35,7 +35,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const TILT = () => (innerWidth <= 640 ? 50 : 32);
 let kept = null, pose = { yaw: 0 };   // the flight and the angle, across mounts. kept.mine: chosen by hand, so it stays put
 
-export function mountSkyModel(container, { single = false, delayS = 10, onSingle, onStar, onAirport, onFollow, on3D, ground: ground0 = 'model', onGround, start = null, size = 0, onSize, onClouds, onWind, onShow, lines = true, onLines, labels = true, onLabels, range, angle: angle0 = '3d', onAngle } = {}) {
+export function mountSkyModel(container, { single = false, delayS = 10, onSingle, onStar, onAirport, onFollow, on3D, ground: ground0 = 'photo', onGround, start = null, size = 0, onSize, onClouds, onWind, onShow, lines = true, onLines, labels = true, onLabels, range, angle: angle0 = '3d', onAngle } = {}) {
   const box = el('div', 'skyv solid'), cv = el('canvas'), big = el('div', 'big off'), news = el('div', 'news'), clear = el('div', 'clear');
   cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab';
   cv.setAttribute('role', 'img');
@@ -187,9 +187,12 @@ export function mountSkyModel(container, { single = false, delayS = 10, onSingle
     }
     if (surface === 'photo' && picKey !== k && mesh) {
       picKey = k;
+      const quick = await photo(...at, 384, rel);   // a rough one first: a dozen tiles
+      if (!alive || picKey !== k) return;
+      if (quick && surface === 'photo') { pic = quick; skin(); marks(); kick(); }
       const got = await photo(...at, phone ? 1024 : 2048, rel);
       if (!alive || picKey !== k) return;
-      pic = got; skin(); marks(); kick();
+      pic = got || quick; skin(); marks(); kick();
       if (!got) picKey = '';
     }
   }
@@ -476,29 +479,52 @@ export function mountSkyModel(container, { single = false, delayS = 10, onSingle
     const tall = guard && W < 1100 ? sheet.box.offsetHeight : 0;
     news.style.bottom = tall ? `${tall + 26}px` : ''; lifted = tall * 0.4;
   }
-  // the ground round the airport it's near, sharp enough for that: its own relief, picture and runways
-  const NEAR = 16;   // km
-  let field = null;
-  async function approach(f) {
-    const at = land && mesh && fieldFor(f, frame.airports);
-    if (!at) return;
-    const [code, lat, lon] = at, k = [code, relKey, surface, night].join();
-    if (field?.key === k) return;
-    const was = field?.code === code && field.rel ? field : null, mine = { key: k, code, lat, lon, rel: was?.rel, runs: was?.runs, mesh: was?.mesh, at: was?.at };
-    if (!was) field?.mesh?.drop();
-    field = mine;
-    const [got, runs] = await Promise.all([mine.rel || relief(lat, lon, NEAR, 257), mine.runs || runwaysOf(code)]);
-    if (field !== mine || !alive || !got) return;
-    const img = surface === 'photo' ? await photo(lat, lon, NEAR, phone ? 1024 : 2048, got) : await paintMap(NEAR, null, { lat, lon }, 0.9).then((g) => g && mapOnly(g));
-    if (field !== mine || !alive || !land) return;
-    if (img) { mine.mesh ||= land.add(got); mine.mesh.skin(img); mine.at ??= performance.now(); }
-    mine.real = surface === 'photo'; mine.rel = got; mine.runs = runs; kick();
+  // the ground close to: round the airport it's near, with its runways and, from the satellite, a sharper middle; elsewhere the
+  // satellite's under the aircraft, laid again further on as it goes. The one before stays until the next has faded in
+  const NEAR = 16, CORE = 5;   // km
+  let field = null, before = null, laying = '';
+  const peel = (o) => { o?.mesh?.drop(); o?.core?.drop(); };
+  function under(f) {   // en route: [name, lat, lon] a little ahead of it, or where it was laid last while that still does
+    if (surface !== 'photo' || !tailing || f.lat == null) return null;
+    if (field?.route) { const o = S.offset(f, field); if (Math.hypot(o.e, o.n) < 7.5) return [field.code, field.lat, field.lon]; }
+    const a = (f.trk ?? 0) * Math.PI / 180, d = f.trk == null || f.gnd ? 0 : 5, lat = f.lat + d * Math.cos(a) / KM_PER_DEG, lon = f.lon + d * Math.sin(a) / KM_PER_DEG / Math.cos(f.lat * Math.PI / 180);
+    return [`~${lat.toFixed(2)}_${lon.toFixed(2)}`, lat, lon];
   }
-  const fieldAt = () => { const o = S.offset(field, frame); return [o.e / frame.rangeKm, o.n / frame.rangeKm]; };
+  async function approach(f) {
+    const port = land && mesh && fieldFor(f, frame.airports), at = port || (land && mesh && under(f));
+    if (!at) return;
+    const [code, lat, lon] = at, route = !port, k = [code, relKey, surface, night].join();
+    if (field?.key === k || laying === k || (route && laying.startsWith('~'))) return;
+    laying = k;
+    const same = field?.code === code ? field : null, real = surface === 'photo', stale = () => !alive || !land || laying !== k;
+    try {
+      const [got, runs] = await Promise.all([same?.rel || relief(lat, lon, NEAR, 257), route ? null : same?.runs || runwaysOf(code)]);
+      if (stale() || !got) return;
+      const img = real ? await photo(lat, lon, NEAR, phone || (route && f.altFt > 10000) ? 1024 : 2048, got) : await paintMap(NEAR, null, { lat, lon }, 0.9).then((g) => g && mapOnly(g));
+      if (stale() || !img) return;
+      const mine = same || { code, lat, lon, route, rel: got, mesh: land.add(got), at: performance.now() };
+      mine.mesh.skin(img); mine.core?.drop(); mine.core = null;
+      Object.assign(mine, { key: k, real, runs });
+      if (!same) { peel(before); before = field; field = mine; }
+      kick();
+      if (!real || route) return;
+      const mid = middle(got, CORE / NEAR), fine = await photo(lat, lon, CORE, phone ? 1024 : 2048, mid);
+      if (!fine || !alive || !land || field !== mine || mine.key !== k) return;
+      mine.core = land.add(mid); mine.core.skin(fine); mine.coreAt = performance.now(); kick();
+    } finally { if (laying === k) laying = ''; }
+  }
+  const fieldAt = (o = field) => { const d = S.offset(o, frame); return [d.e / frame.rangeKm, d.n / frame.rangeKm]; };
   function layField() {
-    if (!field?.mesh || tailT < 0.02) return;
-    const [e, n] = fieldAt(), o = P(e, n, (field.rel.base - rel.base) * TALL), k = NEAR / frame.rangeKm, t = clamp((performance.now() - field.at) / 700, 0, 1);
-    field.mesh.draw({ cam, K: K * k, ox: o[0], oy: o[1], tall: TALL / k, sun, night, rings: [], ringA: 0, real: field.real, fade: 0.7, bare: true, a: t * tailT, km: NEAR });
+    if (!field || tailT < 0.02) return;
+    const now = performance.now(), shade = (since) => clamp((now - since) / 700, 0, 1);
+    if (before && shade(field.at) === 1) { peel(before); before = null; }
+    for (const o of [before, field]) {
+      if (!o) continue;
+      const [e, n] = fieldAt(o), q = P(e, n, (o.rel.base - rel.base) * TALL), t = o === before ? 1 : shade(o.at);
+      const lay = (m, km, a, more) => { const k = km / frame.rangeKm; m.draw({ cam, K: K * k, ox: q[0], oy: q[1], tall: TALL / k, sun, night, rings: [], ringA: 0, real: o.real, fade: 0.7, bare: true, a: a * tailT, km, ...more }); };
+      lay(o.mesh, NEAR, t);
+      if (o.core) lay(o.core, CORE, t * shade(o.coreAt), { lift: o.mesh.boost * NEAR / CORE });
+    }
   }
   let shown = null;   // the relief's picture this frame
   function drawTop() {

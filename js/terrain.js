@@ -1,13 +1,10 @@
 // The ground for the model view: real relief, and a satellite picture to drape over it.
 // Relief: AWS Terrain Tiles (terrarium PNGs). Picture: EOxCloudless 2020 (Sentinel-2, CC BY-NC-SA 4.0: non-commercial use only. 2016, layer s2cloudless_3857, is CC BY 4.0
 // but has clouds and seams baked in; 2017 lacks most of the world).
-// On the live site both come through its own /ground/ (sf.jsonc), so those servers never see who's looking; elsewhere (local dev)
-// straight from them. Fetched only when the model is open (the picture only when it's chosen).
-export function sources(host) {
-  const live = host === 'lookup.space.fast', r = live ? '/ground/relief' : 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium', p = live ? '/ground/photo' : 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g';
-  return { relief: (z, x, y) => `${r}/${z}/${x}/${y}.png`, photo: (z, x, y) => `${p}/${z}/${y}/${x}.jpg` };
-}
-const { relief: RELIEF, photo: PHOTO } = sources(globalThis.location?.hostname);
+// Straight from them: the site's own route kept no copies and refused bursts (429). Fetched only when the model is open (the picture
+// only when it's chosen)
+export const RELIEF = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+export const PHOTO = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
 export const PHOTO_CREDIT = 'EOxCloudless by EOX (Contains modified Copernicus Sentinel data 2020)';
 const LIFT = [0.66, 1.12];   // the picture is dark: how the shader lifts it (power, gain)
 const KM_PER_DEG = 111.32, RAD = Math.PI / 180, FT = 3.28084;
@@ -24,9 +21,9 @@ export function cover(lat, lon, km, px, most) {
 }
 export const feet = (r, g, b) => (r * 256 + g + b / 256 - 32768) * FT;   // terrarium colours
 
-// A tile's bytes. Tiles never change, so the browser keeps them itself (the proxy's answers say no-store): the newest KEEP or so.
-// One more try if it fails; null when it can't be had
-const KEEP = 800, AT_ONCE = 16;
+// A tile's bytes. Tiles never change, so the browser keeps them itself: the newest KEEP or so.
+// null when it can't be had; one refused for asking too often (429) waits and asks again
+const KEEP = 2500, AT_ONCE = 16, WAITS = [0, 700, 1500, 3000, 5000];
 let shelf = null;
 const store = () => (shelf ??= (async () => {
   try {
@@ -38,10 +35,11 @@ const store = () => (shelf ??= (async () => {
 async function tile(url) {
   const c = await store(), had = await c?.match(url).catch(() => null);
   if (had) return had.blob();
-  for (let go = 0; go < 2; go++) {
-    if (go) await new Promise((r) => setTimeout(r, 600));
+  for (let go = 0, most = 2; go < most; go++) {
+    if (go) await new Promise((r) => setTimeout(r, WAITS[go]));
     try {
       const res = await fetch(url, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout?.(15e3) });
+      if (res.status === 429) most = WAITS.length;
       if (!res.ok || !/^image\//.test(res.headers.get('content-type') || '')) continue;
       c?.put(url, res.clone()).catch(() => {});
       return await res.blob();
@@ -103,9 +101,15 @@ export async function relief(lat, lon, km, M = 321) {
   };
   return { M, h, deep, base, at };
 }
+// The middle of a relief, k of the way out, on a finer grid of its own
+export function middle(rel, k, M = 193) {
+  const h = new Float32Array(M * M), deep = new Float32Array(M * M), at = (e, n, h1 = h) => rel.at(e * k, n * k, h1 === h ? rel.h : rel.deep);
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const e = i / (M - 1) * 2 - 1, n = j / (M - 1) * 2 - 1; h[j * M + i] = at(e, n); deep[j * M + i] = at(e, n, deep); }
+  return { M, h, deep, base: rel.base, at };
+}
 // The picture, laid out as the model's ground is (N across the map's square)
 export async function photo(lat, lon, km, N, rel) {
-  const c = cover(lat, lon, km, N * 0.8, 13), got = await stitch(PHOTO, c);
+  const c = cover(lat, lon, km, N * 0.8, 14), got = await stitch(PHOTO, c);
   if (!got) return null;
   const cv = document.createElement('canvas'), q = cv.getContext('2d', { willReadFrequently: true }), cos = Math.cos(lat * RAD), X = (e) => (mercX(lon + e * km / KM_PER_DEG / cos) * c.n - c.x0) * 256, Y = (n) => (mercY(lat + n * km / KM_PER_DEG) * c.n - c.y0) * 256;
   cv.width = cv.height = N;
