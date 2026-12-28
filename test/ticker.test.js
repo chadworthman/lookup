@@ -117,7 +117,7 @@ test('always something to say: one plane has a closest; an empty sky says so; mo
   assert.match(texts(quiet.tickerItems(prefs({ kinds: ['counts'] })), 'counts')[0], /^Quiet sky - nothing within \d+ mi$/);
   const m = board();
   m.setFilter({ r: 20 });
-  assert.match(texts(m.tickerItems(prefs({ kinds: ['counts'] })), 'counts')[0], / - \d+ more within 124 mi$/);
+  assert.match(texts(m.tickerItems(prefs({ kinds: ['counts'] })), 'counts')[0], / - \d+ more within 186 mi$/);
 });
 
 test('notable aircraft the cache sees beyond your range are named, with distance and direction', () => {

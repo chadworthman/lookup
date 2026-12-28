@@ -19,7 +19,7 @@ const MAX_QUERY = 10;          // the cache answers 10 of each kind at most
 const FOLLOWS_KEY = 'lookup-follows';
 const PARKED_KT = 30;          // on the ground slower than this: parked (no heading either)
 const NEAR_APT_KM = 1000;
-const CELL_KM = 200;           // the cache's answer covers about this far around a cell
+const CELL_KM = 300;           // the cache's answer covers about this far around a cell
 const compass = (b) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((b % 360) + 360) % 360) / 45) % 8];      // airports kept for the diversion check, around the centre
 const ALERT_RANK = { emergency: -2, diverting: -1, maybe: 0.5 };   // followed flights are 0, the rest 1 and 2
 const ALERT_HOLD_MS = 90e3;        // a raised alert outlasts its last confirming report by this
@@ -278,8 +278,10 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
     return k === 'arr' || k === 'landed' ? show.arr : k === 'dep' ? show.dep : show.enr;
   }
   // Hexes with a card (leavers aside): in range and passing "only", or followed.
+  let kept = null;   // one being followed close in: shown whatever the filters say (landed, it would soon count as parked)
   function shownKeys() {
     const out = new Set();
+    if (kept && reports.has(kept)) out.add(kept);
     for (const hex of inRange) { const r = reports.get(hex); if (r && passesShow(r) && passesOnly(r) && passesKind(r)) out.add(hex); }
     for (const f of follows) if (f.kind === 'hex' && reports.has(f.id)) out.add(f.id);
     for (const [cs, hex] of csSeen) if (hex && reports.has(hex) && csFollow(cs) >= 0) out.add(hex);
@@ -364,6 +366,8 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
       // when known, never a guess from an unknown callsign
       ringText: airlineLogo || '',
       type: typeName(r.type, types),
+      // for the Sky view: the raw type code (its silhouette), the altitude in feet, both ends' codes and cities when known
+      icao: r.type, altFt: r.gnd ? 0 : pos.alt, ends: routed ? [{ code: rt.o[0], city: cityOf(rt.o) }, { code: rt.d[0], city: cityOf(rt.d) }] : null,
       msgKind, msg: R.MSG[msgKind], place: where, msgLine: al ? al.line : guessLine || (msgKind === 'unk' && heli ? 'Helicopter'
         // a route in progress names both ends, origin first ("Toronto → St. John's"); landed / last seen as before
         : routed && (msgKind === 'arr' || msgKind === 'dep' || msgKind === 'enr') ? `${cityOf(rt.o)} → ${cityOf(rt.d)}` : R.msgLine(msgKind, where)), heli,
@@ -373,7 +377,8 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
       // where it is now (dead-reckoned) and its track, for the map
       // the route's ends [[lat, lon], [lat, lon]] (origin, destination) when both are known, for the map's route lines
       routeEnds: routed && Number.isFinite(rt.o[3]) && Number.isFinite(rt.d[3]) ? [[rt.o[3], rt.o[4]], [rt.d[3], rt.d[4]]] : null,
-      lat: pos.lat, lon: pos.lon, trk: Number.isFinite(r.hdg) && pos.gs >= PARKED_KT ? r.hdg : null, gnd: !!r.gnd,
+      lat: pos.lat, lon: pos.lon, trk: Number.isFinite(r.hdg) && pos.gs >= PARKED_KT ? r.hdg : null, gnd: !!r.gnd, vehicle: isVehicle(r),
+      fix: { lat: r.cur.lat, lon: r.cur.lon, alt: r.cur.alt, trk: r.hdg, gs: r.cur.gs, t: r.cur.t },   // where it last said it was, for its trail
       // kmText: distance from the centre, in the chosen unit despite the name
       altText: R.altText(pos.alt, r.gnd, units.alt), speedText: R.speedText(pos.gs, units.speed), headingText: R.headingText(pos.gs < PARKED_KT ? null : r.hdg), kmText: R.kmText(d, units.dist),
       distText: along, reg: r.reg, idText: tailCs(r) ? '' : r.reg || '',
@@ -473,7 +478,7 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
         say('records', ['Closest', name(near), near.kmText]);
       }
       if (up.length >= 2) say('records', ['Lowest', name(best((x) => x.p.alt, -1).f), best((x) => x.p.alt, -1).f.altText]);
-      // notable aircraft the cache sees around you (about 200 km), even beyond your range
+      // notable aircraft the cache sees around you (about 300 km), even beyond your range
       const onBoard = new Set(fl.map((f) => f.hex));
       for (const hex of nearSet) {
         const r = reports.get(hex), nb = r && !onBoard.has(hex) && notableOf(hex, r);
@@ -483,7 +488,7 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
       }
     }
     if (want.has('counts') && centre && answered) {
-      // the cache answers for about 200 km around: say how many more are out there
+      // the cache answers for about 300 km around: say how many more are out there
       let more = 0;
       for (const hex of nearSet) { const r = reports.get(hex); if (r && !inRange.has(hex) && passesShow(r)) more++; }
       const beyond = more && `- ${more} more within ${R.rangeText(CELL_KM, units.dist)}`;
@@ -629,7 +634,7 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
     setIcaoNames: input((n) => { if (n && typeof n === 'object') icaoNames = n; }),
     // the cache's METARs for the cell (/api/wx m): the ticker's weather line is the airport nearest the centre
     // the map's frame: the centre, the range (km) and the airports near the centre [[iata, lat, lon]]
-    mapFrame: () => (centre ? { lat: centre.lat, lon: centre.lon, apt: centre.apt, rangeKm: filter.r, airports: nearApts } : null),
+    mapFrame: () => (centre ? { lat: centre.lat, lon: centre.lon, apt: centre.apt, rangeKm: filter.r, airports: nearApts, units, wx: R.nearestWx(wx, centre) } : null),
     setWx: input((m) => { wx = Array.isArray(m) ? m : []; }),
     // data/routes files wanted: the airline codes of planes in range or shown whose file isn't loaded (or known missing)
     routeFilesWanted() {
@@ -651,6 +656,7 @@ export function createModel({ types, airlines, places, colours, airlineNames = {
     wantsAircraft: (hex) => HEX_RE.test(hex) && !planes.has(hex) && !(planeRetry.get(hex) > clock),
     flights,
     watched,
+    keep: input((hex) => { kept = hex; }),
     // a shared flight to ask the cache about (not a follow: not saved, no card on the board), or null
     watch: input((w) => { watching = w && R.validFollow(w) ? { kind: w.kind, id: w.id } : null; watchNone = false; }),
     chips,

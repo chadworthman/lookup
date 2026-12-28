@@ -69,7 +69,7 @@ export function mountTicker(el, { mode = 'matrix', speed = 'medium', size = 'med
     el.replaceChildren();
     cur = m;
     el.dataset.mode = m;
-    const s = m === 'flap' ? flapStrip(el, await import('./flap.js')) : matrixStrip(el);
+    const s = m === 'sky' ? plainStrip(el) : m === 'flap' ? flapStrip(el, await import('./flap.js')) : matrixStrip(el);
     if (n !== my || !alive) { s.unmount(); return; }
     strip = s;
     strip.update();
@@ -213,6 +213,35 @@ export function mountTicker(el, { mode = 'matrix', speed = 'medium', size = 'med
         ro?.disconnect();
         cv.remove();
       },
+    };
+  }
+
+  // ---- sky: plain words, one item at a time, fading from one to the next -----
+  function plainStrip(box) {
+    const line = Object.assign(document.createElement('div'), { className: 'line' });
+    box.append(line);
+    let timer = 0, fade = 0, i = -1, alertKey = '';
+    function advance() {
+      const n = Math.max(12, Math.floor((box.clientWidth - 36) / (8.4 * TICKER_SCALE[size])));   // what fits across: a long line takes turns
+      const list = items.flatMap((x) => pages(x.text, n).map((text) => ({ text, alert: x.alert })));
+      if (!list.length) { line.textContent = ''; return; }
+      i = (i + 1) % list.length;
+      const it = list[i];
+      line.classList.add('off');
+      clearTimeout(fade);
+      fade = setTimeout(() => { line.textContent = it.text; line.dataset.alert = it.alert || ''; line.classList.remove('off'); }, line.textContent ? 400 : 0);
+    }
+    function run() { clearInterval(timer); timer = stopped() ? 0 : setInterval(advance, STEP_S[speed] * 1000); }
+    run();
+    return {
+      update() {
+        const k = items.filter((it) => it.alert).map((it) => it.text).join('|');
+        if (k !== alertKey) { alertKey = k; if (k) { i = -1; advance(); return; } }
+        if (!line.textContent) advance();
+      },
+      sync: run, speed: run, motion() {},
+      active: () => (timer ? 1 : 0),
+      unmount() { clearInterval(timer); clearTimeout(fade); timer = 0; line.remove(); },
     };
   }
 

@@ -2,7 +2,7 @@
 // imported as JSON. Pure. normalizePrefs is the one gate every stored or
 // imported value passes through: it fills defaults and drops unknown values.
 //
-// Shape: {v, units, detail, board, zoom, single, show, ticker}. Units word everything (model input).
+// Shape: {v, units, detail, board, zoom, single, show, sky, ticker}. Units word everything (model input).
 // detail ('low' | 'high') picks the board's display profile; board (the grid's cards) and
 // zoom (the one large card: always everything) are derived from it, so display models
 // read profiles as before. board.rotateS (the bottom rows; zoom's too) and single.delayS
@@ -45,6 +45,7 @@ export const DEFAULT_PREFS = {
   single: { delayS: 10 },
   // ground vehicles; aircraft parked on the ground; arrivals, departures and overflights (by each plane's own route: rules.js message)
   show: { vehicles: false, parked: false, arr: true, dep: true, enr: true },
+  sky: { clouds: true, wind: false },   // the Sky view: the nearest airport's reported cloud layers; the winds' ribbons (their speeds are always on the scale)
   ticker: { on: true, kinds: ['alerts', 'followed', 'airport', 'weather', 'counts', 'time'], speed: 'medium', size: 'medium' },
 };
 
@@ -116,6 +117,7 @@ export function normalizePrefs(x) {
     zoom: normalizeProfile({ ...ZOOM, rotateS }),
     single: { delayS: delay(obj(o.single).delayS, DEFAULT_PREFS.single.delayS) },
     show: { vehicles: bool(obj(o.show).vehicles, false), parked: bool(obj(o.show).parked, false), arr: bool(obj(o.show).arr, true), dep: bool(obj(o.show).dep, true), enr: bool(obj(o.show).enr, true) },
+    sky: { clouds: bool(obj(o.sky).clouds, DEFAULT_PREFS.sky.clouds), wind: bool(obj(o.sky).wind, DEFAULT_PREFS.sky.wind) },
     ticker: normalizeTicker(o.ticker),
   };
 }

@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromUrl, toUrl } from '../js/url.js';
 
-test('fromUrl defaults: no airport, 80 km, matrix, not to/from only', () => {
-  assert.deepEqual(fromUrl(''), { apt: null, r: 80, mode: 'matrix', only: false, layout: 'board', watch: null });
+test('fromUrl defaults: no airport, 150 km, matrix, not to/from only', () => {
+  assert.deepEqual(fromUrl(''), { apt: null, r: 150, mode: 'matrix', only: false, layout: 'board', watch: null });
 });
 
 test('fromUrl reads every field, cleaning what it can', () => {
   assert.deepEqual(fromUrl('?apt=yyt&r=40&mode=flap&only=1'), { apt: 'YYT', r: 40, mode: 'flap', only: true, layout: 'board', watch: null });
-  // junk falls back to the defaults; range is held to the slider's 5-150
-  assert.deepEqual(fromUrl('?apt=<b>&r=9999&mode=tv&only=yes'), { apt: null, r: 150, mode: 'matrix', only: false, layout: 'board', watch: null });
+  // junk falls back to the defaults; range is held to the slider's 5-250
+  assert.deepEqual(fromUrl('?apt=<b>&r=9999&mode=tv&only=yes'), { apt: null, r: 250, mode: 'matrix', only: false, layout: 'board', watch: null });
   assert.equal(fromUrl('?r=1').r, 5);
-  assert.equal(fromUrl('?r=abc').r, 80);
+  assert.equal(fromUrl('?r=abc').r, 150);
 });
 
 test('fromUrl takes a remembered mode when the URL has none', () => {

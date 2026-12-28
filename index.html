@@ -95,6 +95,8 @@ main.flapmode{grid-template-columns:repeat(auto-fill,minmax(min(470px,100%),1fr)
 #ticker{position:fixed;left:0;right:0;bottom:0;z-index:4;height:calc(31px * var(--tks, 1) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0b0c0e;border-top:1px solid var(--line)}
 #ticker[data-mode=flap]{height:calc(min(100vw - 24px, 1100px) / var(--tkar, 21.12) + 13px + env(safe-area-inset-bottom));padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--bar)}
 #ticker[data-mode=flap] canvas{max-width:1100px;margin:0 auto}
+#ticker[data-mode=sky]{background:var(--sg,#2a3740);border-top-color:#ffffff24;color:#fff;font:500 calc(15px * var(--tks,1))/calc(30px * var(--tks,1)) Hanken,system-ui,sans-serif;text-align:center;transition:background 1s}
+#ticker .line{padding:0 18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .4s}#ticker .line.off{opacity:0}#ticker .line[data-alert=emergency]{color:#ff9d93}#ticker .line:is([data-alert=diverting],[data-alert=maybe]){color:#ffca70}
 #ticker[hidden],#ticker.empty,body.zoomed #ticker{display:none}
 /* a card opens full screen; its ★ (corner, on hover; always on touch) opens its menu, and stays as a badge when followed */
 main .card{cursor:pointer}
@@ -140,7 +142,9 @@ body.wall #wallhint{display:block}body.wall.idle #wallhint{opacity:0}
 #wallx{display:none;position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:40;width:44px;height:44px;border-radius:50%;border:1px solid #525a67;background:#404752e6;color:#e6e9ee;font:18px system-ui;cursor:pointer;transition:opacity .4s}
 body.wall #wallx{display:block}body.wall.idle #wallx{opacity:0}
 #fs{display:inline-flex;align-items:center;justify-content:center;width:var(--h);padding:0}
+#share2{display:none}
 @media (max-width:480px){#fs{display:none}}
+@media (max-width:900px){#share{display:none}#share2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}}
 .zoom{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:56px 16px 16px;background:var(--bg);cursor:zoom-out}
 .zbox{width:min(100%,calc((100dvh - 150px) * 2),1600px)}
 .zbar{display:flex;gap:22px;font:600 15px ui-monospace,Menlo,monospace}
@@ -206,6 +210,7 @@ main.map .mapwrap{height:calc(100dvh - var(--top, 64px) - var(--tk, 0px))}
 main.map .mapc{display:block;width:100%;height:100%}
 main.map ~ .credit{display:none}
 #layout.dim{opacity:.45}
+main.sky~#more{display:none}
 
 /* Following: the ★ button's panel lists followed flights (it replaces the chips row) */
 .favwrap{position:relative}
@@ -234,6 +239,9 @@ main.map ~ .credit{display:none}
 @media (max-width:640px){#favs{padding:0 8px;gap:3px}.brand{display:none}#mode button{padding:0 8px;font-size:13px}.seg.ico button{padding:0 7px}header .tools{gap:5px}.favpanel{position:fixed;left:12px;right:12px;top:64px;width:auto}}
 #locname .sub::before{content:' · '}
 @media (max-width:640px){#where{padding:0 8px;gap:5px}#where .car{display:none}#mode button{padding:0 7px}#locname:has(.sub) b{display:none}#locname .sub::before{content:''}#locname .sub{color:var(--acc);font-weight:600}}
+/* four views in a phone's header: tighter buttons, so the airport keeps its room; on the smallest phones the layout buttons go where taps do their job */
+@media (max-width:640px){#mode button{padding:0 5px;font-size:12.5px}.seg.ico button{padding:0 5px}header .tools{gap:4px}#where{min-width:62px}}
+@media (max-width:374px){header:has(~main:is(.sky,.map)) #layout{display:none}#mode button{padding:0 4px;font-size:12px}#favs,#gear{padding:0 5px}header{padding:10px 8px;gap:6px}}
 /* the text boxes are search fields (so Safari never offers passwords); no search-field chrome */
 input[type=search]{-webkit-appearance:none;appearance:none}
 input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;display:none}
@@ -249,8 +257,9 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
     <div id="locpanel" class="locpanel" role="dialog" aria-label="Location and range" hidden>
       <span class="combo"><input id="apt" type="search" name="lookup-place" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other" class="apt" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Airport, city or flight no." role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aptlist"><ul id="aptlist" class="opts" role="listbox" aria-label="Airports and flights" hidden></ul></span>
       <button id="findme" type="button"><span class="dot" aria-hidden="true">◉</span> Use my location</button>
-      <label class="ctl">Range <input id="range" type="range" min="5" max="150" value="80"><span class="val" id="rv2"></span></label>
+      <label class="ctl">Range <input id="range" type="range" min="5" max="250" value="150"><span class="val" id="rv2"></span></label>
       <label class="ctl ck1"><input id="only" type="checkbox" style="accent-color:var(--acc)" disabled> Only flights to or from this airport</label>
+      <button id="share2" class="btn" type="button"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 10V1.5M4.8 4.5 8 1.300l3.200 3.200M5 7H2.800v7.500h10.400V7H11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Share this view</button>
     </div>
   </div>
   <div class="tools">
@@ -264,11 +273,12 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
       </div>
     </div>
     <div class="seg ico" id="layout" aria-label="Layout"><button type="button" data-l="board" title="Board" aria-label="Board"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="6" height="5" rx="1"/><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="1" y="9" width="6" height="5" rx="1"/><rect x="9" y="9" width="6" height="5" rx="1"/></svg></button><button type="button" data-l="single" title="Single" aria-label="Single"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="14" height="10" rx="1.5"/></svg></button></div>
-    <div class="seg" id="mode"><button type="button" data-m="matrix">Matrix</button><button type="button" data-m="flap">Flap</button><button type="button" data-m="map">Map</button></div>
+    <div class="seg" id="mode"><button type="button" data-m="matrix">Matrix</button><button type="button" data-m="flap">Flap</button><button type="button" data-m="map">Map</button><button type="button" data-m="sky">Sky</button></div>
+    <button class="btn" id="share" type="button" title="Share this view" aria-label="Share this view"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 10V1.5M4.8 4.5 8 1.300l3.200 3.200M5 7H2.800v7.500h10.400V7H11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn" id="fs" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn" id="gear" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="prefs">⚙</button>
   </div>
-  <div hidden><button id="snd" type="button"></button><button id="share" type="button"></button></div>
+  <div hidden><button id="snd" type="button"></button></div>
   <div class="chips" id="chips" aria-label="Following" hidden></div>
 </header>
 <main id="grid"></main>

@@ -11,6 +11,15 @@ test('view link: the page URL with airport, range, mode and to/from only', () =>
   assert.equal(shareUrl({ ...at, layout: 'single' }, { base }), 'https://lookup.space.fast/?apt=YYT&r=80&mode=flap&only=1&layout=single');
 });
 
+test('a 3D view link carries its angle, zoom and ground, and reads back', () => {
+  const url = shareUrl({ ...at, layout: 'model' }, { base, cam: { yaw: 143.4, tilt: 31.6, zoom: 1.254, ground: 'photo' } });
+  assert.ok(url.endsWith('&layout=model&v=143_32_125&g=photo') && !url.includes(','));
+  assert.deepEqual(fromUrl(new URL(url).search).cam, { yaw: 143, tilt: 32, zoom: 1.25, ground: 'photo' });
+  assert.equal(shareUrl(at, { base, cam: { yaw: 359.8, tilt: 30, zoom: 1, ground: 'model' } }).endsWith('&v=0_30_100'), true);
+  for (const bad of ['?v=', '?v=1,2,3', '?v=a_b_c']) assert.ok(!('cam' in fromUrl(bad)));
+  assert.deepEqual(fromUrl('?v=999_99_999').cam, { yaw: 279, tilt: 90, zoom: 4, ground: 'model' });
+});
+
 test('view link never carries the visitor’s location', () => {
   // centred on the visitor: no airport, so no centre at all (and "only" means nothing)
   const url = shareUrl({ apt: null, r: 40, mode: 'matrix', only: true, layout: 'board', lat: 47.61, lon: -52.75, centre: { lat: 47.61, lon: -52.75 } }, { base });

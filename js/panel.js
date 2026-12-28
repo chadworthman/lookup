@@ -170,6 +170,7 @@ function read(delayed) {
     board: { rotateS: delayed ? d : p.board.rotateS },
     single: { delayS: delayed ? d : p.single.delayS },
     show: on('show'),
+    sky: p.sky,   // its buttons are on the sky itself
     ticker: { on: boxes('tk')[0].checked, kinds: boxes('tkinds').filter((b) => b.checked).map((b) => b.value), speed: form.elements.tspeed.value, size: form.elements.tsize.value },
   }));
 }
