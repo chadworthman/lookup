@@ -10,7 +10,7 @@
 .ap i{display:block;position:absolute;left:50%;top:50%;border-radius:50%;translate:-50% -50%;background:#3d5a45 center/cover;box-shadow:0 0 0 2.5px #eef4f6,0 4px 14px #0b1a2680;transition:box-shadow .2s}
 .ap.hot i,.ap:focus-visible i{box-shadow:0 0 0 4px #ffa33a,0 6px 18px #0b1a26a0}.ap:focus{outline:none}.ap.hot,.ap:focus-visible{z-index:5!important}
 .ap b{position:absolute;left:50%;translate:-50%;font-weight:700;text-shadow:0 0 4px #10202c,0 0 8px #10202c,0 1px 2px #10202c;white-space:nowrap}
-.ap i.dot{box-shadow:0 0 0 1.5px #eef4f6,0 2px 6px #0b1a2680}.ap b.shy{visibility:hidden}.ap.hot b.shy,.ap:focus-visible b.shy{visibility:visible}#tip{position:fixed;left:0;top:0;z-index:20;padding:7px 11px 8px;border-radius:8px;background:#22384af2;box-shadow:0 4px 16px #0b1a2690;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;font-weight:500;line-height:1.3}#tip.on{opacity:1}#tip b{display:block;font-size:15.5px;font-weight:700;color:#ffc27a}#tip span{font-size:14px}
+.ap i.dot{box-shadow:0 0 0 1.5px #eef4f6,0 2px 6px #0b1a2680}.ap b.shy{visibility:hidden}.ap.hot b.shy,.ap:focus-visible b.shy{visibility:visible}#up{position:fixed;left:8px;top:6px;padding:12px;color:#eef4f6;font-weight:800;letter-spacing:.04em;text-decoration:none;text-shadow:0 0 6px #10202c}#up b{color:#ffa33a}#tip{position:fixed;left:0;top:0;z-index:20;padding:7px 11px 8px;border-radius:8px;background:#22384af2;box-shadow:0 4px 16px #0b1a2690;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;font-weight:500;line-height:1.3}#tip.on{opacity:1}#tip b{display:block;font-size:15.5px;font-weight:700;color:#ffc27a}#tip span{font-size:14px}
 iframe{position:fixed;inset:0 0 56px;width:100%;height:calc(100% - 56px);border:0;opacity:0;pointer-events:none}iframe.on{pointer-events:auto}
 nav{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#3c4856;border-top:1px solid #56657a}
 nav button{flex:none;height:40px;min-width:48px;padding:0 10px;border:0;border-radius:7px;background:none;color:#d5dee6;font:600 14px Hanken,system-ui,sans-serif;cursor:pointer}
@@ -19,6 +19,7 @@ nav button:hover{background:#4d5b6c}nav button[aria-current]{background:#ffa33a;
 .cr{position:absolute;right:10px;bottom:6px;font-size:11px;text-shadow:0 0 3px #10202c,0 1px 2px #10202c}
 </style>
 <div id="map"><canvas id="sea"></canvas><canvas id="ink"></canvas><div id="aps"></div><div class="cr">EOxCloudless by EOX (Contains modified Copernicus Sentinel data 2020)</div></div>
+<a id="up" href="/">LOOK<b>UP↑</b></a>
 <div id="tip" role="tooltip"><b></b><span></span></div>
 <nav><button id="all" aria-current="true">Canada</button><div id="row"></div></nav>
 <script type="module">
@@ -146,7 +147,7 @@ function disc(f) {
 function inView(a, f) { const d = disc(f), s = d.R / reach(a); return { x: a.x - (d.x - W / 2) / s, y: a.y - (d.y - H / 2) / s, w: span() / s }; }
 // The Sky's options go along from one airport to the next. The app remembers most of them itself; these it takes from its address, or
 // starts afresh, so they're read off its panel on leaving and set on the next one's
-var look = { layout: 'model', r: 150, only: true, view: '3d', photo: true, time: null, tower: false };
+var look = { layout: 'model', r: 200, only: false, view: '3d', photo: true, time: null, tower: false };
 const panel = (f) => { try { return f.contentDocument.querySelector('.skyv') && f.contentDocument; } catch { return null; } };
 const button = (d, name) => [...d.querySelectorAll('.skyv button')].find((b) => b.textContent === name), on = (d, name) => button(d, name)?.getAttribute('aria-pressed') === 'true';
 const clock = (d) => d.querySelector('.skyv input[aria-label^="Time"]');
@@ -194,7 +195,7 @@ let leaving = false;
 // the map's circle turns into the Sky's, then that widens to the whole screen as it tips up
 async function reveal(a, my) {
   const f = frameEl, t = performance.now(), d = () => panel(f);
-  while (my === seq && performance.now() - t < 6000) { if (d()?.querySelector(look.photo ? '.skyv .cred:not([hidden])' : '.skyv canvas[aria-label]')) break; await new Promise((r) => setTimeout(r, 100)); }
+  while (my === seq && performance.now() - t < 10000) { if (d()?.querySelector(look.photo ? '.skyv .cred:not([hidden])' : '.skyv canvas[aria-label]')) break; await new Promise((r) => setTimeout(r, 100)); }
   if (my !== seq) return;
   cam = inView(a, f); dirty = true;
   f.animate({ clipPath: [hole(f, 1), hole(f, 1.12)], opacity: [0, 1] }, { duration: still.matches ? 0 : 500, easing: 'ease-in-out', fill: 'forwards' }); await wait(560);
