@@ -145,6 +145,7 @@ body.wall #wallx{display:block}body.wall.idle #wallx{opacity:0}
 #share2{display:none}
 @media (max-width:480px){#fs{display:none}}
 .canada,.canada2{color:var(--ink);text-decoration:none}.canada2{display:none}.framed :is(.canada,.canada2){display:none!important}
+@media (max-width:1000px){.canada{display:none}}
 @media (max-width:900px){.canada{display:none}.canada2{display:flex;align-items:center;justify-content:center;min-height:44px}#share{display:none}#share2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}}
 .zoom{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:56px 16px 16px;background:var(--bg);cursor:zoom-out}
 .zbox{width:min(100%,calc((100dvh - 150px) * 2),1600px)}
@@ -261,7 +262,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
       <button id="findme" type="button"><span class="dot" aria-hidden="true">◉</span> Use my location</button>
       <label class="ctl">Range <input id="range" type="range" min="5" max="250" value="150"><span class="val" id="rv2"></span></label>
       <label class="ctl ck1"><input id="only" type="checkbox" style="accent-color:var(--acc)" disabled> Only flights to or from this airport</label>
-      <a class="btn canada2" href="/canada/">Canada's airports</a>
+      <a class="btn canada2" href="https://skyorama.space.fast/">Skyorama</a>
       <button id="share2" class="btn" type="button"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 10V1.5M4.8 4.5 8 1.300l3.200 3.200M5 7H2.800v7.500h10.400V7H11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Share this view</button>
     </div>
   </div>
@@ -277,7 +278,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
     </div>
     <div class="seg ico" id="layout" aria-label="Layout"><button type="button" data-l="board" title="Board" aria-label="Board"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="6" height="5" rx="1"/><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="1" y="9" width="6" height="5" rx="1"/><rect x="9" y="9" width="6" height="5" rx="1"/></svg></button><button type="button" data-l="single" title="Single" aria-label="Single"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="14" height="10" rx="1.5"/></svg></button></div>
     <div class="seg" id="mode"><button type="button" data-m="matrix">Matrix</button><button type="button" data-m="flap">Flap</button><button type="button" data-m="map">Map</button><button type="button" data-m="sky">Sky</button></div>
-    <a class="btn canada" href="/canada/" title="Canada's airports on a map">Canada</a>
+    <a class="btn canada" href="https://skyorama.space.fast/" title="Canada's airports as 3D models">Skyorama</a>
     <button class="btn" id="share" type="button" title="Share this view" aria-label="Share this view"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 10V1.5M4.8 4.5 8 1.300l3.200 3.200M5 7H2.800v7.500h10.400V7H11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn" id="fs" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn" id="gear" type="button" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="prefs">⚙</button>
@@ -287,7 +288,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 </header>
 <main id="grid"></main>
 <div id="more"></div>
-<footer class="credit">by <a href="https://chadworthman.com" rel="author">chadworthman.com</a> · <a href="/guide/">guide</a> · <a href="/canada/">canada</a> · <a href="https://github.com/chadworthman/lookup" rel="noopener">github</a> · data <a href="https://adsb.lol" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" rel="noopener">adsb.fi</a>, <a href="https://www.adsbdb.com" rel="noopener">adsbdb</a></footer>
+<footer class="credit">by <a href="https://chadworthman.com" rel="author">chadworthman.com</a> · <a href="/guide/">guide</a> · <a href="https://skyorama.space.fast/">skyorama</a> · <a href="https://github.com/chadworthman/lookup" rel="noopener">github</a> · data <a href="https://adsb.lol" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" rel="noopener">adsb.fi</a>, <a href="https://www.adsbdb.com" rel="noopener">adsbdb</a></footer>
 <button id="wallx" type="button" aria-label="Leave full screen" title="Leave full screen">✕</button>
 <div id="wallhint" aria-hidden="true">↑↓ delay · V view · S single · R refresh<span id="mhint" hidden> · M sound</span> · F or ✕ exit · <a href="https://chadworthman.com" tabindex="-1">chadworthman.com</a></div>
 <div id="xmas" hidden aria-label="Merry Christmas"><div></div></div>
