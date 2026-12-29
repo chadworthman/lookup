@@ -23,8 +23,6 @@ export function createApi(base = baseFor(globalThis.location?.hostname), fetchFn
     route: (cs) => get(`/api/routes?cs=${cs}`),
     aircraft: (hex) => get(`/api/aircraft?hex=${hex}`),
     wx: (cell) => get(`/api/wx?cell=${cell}`),
-    winds: (cell) => get(`/api/winds?cell=${cell}`),
-    live: (hex) => get(`/api/flight?hex=${hex}&live=1`),   // one aircraft, followed close in
     flights({ cs = [], hex = [] }) {
       const q = [cs.length && `cs=${cs.join('~')}`, hex.length && `hex=${hex.join('~')}`].filter(Boolean);
       return get(`/api/flight?${q.join('&')}`);

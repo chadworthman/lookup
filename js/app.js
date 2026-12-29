@@ -23,8 +23,6 @@ const VIEWS = {
   flap: () => import('./views/flap.js').then((m) => m.mountFlap),
 };
 const singleP = () => import('./single.js').then((m) => m.mountSingle);
-// the flat sky, or the same sky as a model
-const skyP = (solid) => Promise.all([import('./views/sky.js').then((m) => m.skyReady().then(() => m.mountSky)), solid ? import('./views/skymodel.js').then((m) => m.mountSkyModel) : null]).then(([a, b]) => b || a);
 const mapP = () => import('./views/map.js').then((m) => m.mountMap);
 
 const $ = (id) => document.getElementById(id);
@@ -37,16 +35,13 @@ const pref = {
 // Opened with no query (the home-screen app always opens at /): the last airport, range and to/from, kept on this device only
 const state = fromUrl(location.search || pref.get('lookup-where') || '', { mode: pref.get('lookup-mode') });
 if (!location.search) state.mode = MODES.includes(pref.get('lookup-mode')) ? pref.get('lookup-mode') : state.mode;
-if (!/[?&]layout=/.test(location.search) && ['single', 'map', 'sky', 'sky-single', 'model', 'model-single'].includes(pref.get('lookup-layout'))) state.layout = pref.get('lookup-layout');   // remembered, like the mode
-// Sky is one model seen from three angles. An address or a last visit naming the older flat drawing ('sky') gets the model from the side; ?flat=1 still shows the drawing
-const oldFlat = /[?&]flat=1/.test(location.search);
-if (/^sky/.test(state.layout) && !oldFlat) { state.layout = state.layout.replace('sky', 'model'); pref.set('lookup-angle', 'side'); }
-// The sky is its own site now, Skyorama: an address naming it goes there, to the same airport; a last visit that ended on it comes back to the cards
-const skyUrl = () => `https://skyorama.space.fast/map/${state.apt ? `#${state.apt}` : ''}`;
-if (/^(sky|model)/.test(state.layout) && !oldFlat) {
-  if (/[?&]layout=/.test(location.search)) location.replace(skyUrl());
-  state.layout = pref.get('lookup-board') === 'single' ? 'single' : 'board'; pref.set('lookup-layout', state.layout);
+if (!/[?&]layout=/.test(location.search)) {   // remembered, like the mode; a last visit that ended on the old Sky comes back to the cards
+  const last = pref.get('lookup-layout'), was = /^(sky|model)/.test(last || '') ? pref.get('lookup-board') : last;
+  if (['single', 'map'].includes(was)) state.layout = was;
 }
+// The sky is its own site, Skyorama: an old address naming it goes there, to the same airport
+const skyUrl = () => `https://skyorama.space.fast/map/${state.apt ? `#${state.apt}` : ''}`;
+if (/[?&]layout=(sky|model)/.test(location.search)) location.replace(skyUrl());
 let prefs = normalizePrefs((() => { try { return JSON.parse(pref.get(PREFS_KEY)); } catch { return null; } })());
 
 let model, places, airlines, airports = null, airportsP = null;
@@ -58,14 +53,12 @@ let lastInput = Date.now(), urlTimer = 0, renderQueued = false;
 let zoom = null, zoomY = 0, noFade = false, chipsKey = '';   // the full-screen card, if open
 let single = false;   // the Single layout is the view on screen
 let mapOn = false;    // the Map layout is
-let skyOn = false;    // the Sky view is: layouts 'sky' (flat) and 'model' (the same as a 3D model), each with a '-single'
-const isSkyL = (l) => /^(sky|model)/.test(l), skyKind = (l) => l.replace('-single', '');
-const closeUp = () => !!zoom || single || state.layout.endsWith('-single');   // one flight large: it polls faster
+const closeUp = () => !!zoom || single;   // one flight large: it polls faster
 let watchOpen = !!state.watch;   // a shared flight's link (?f= / ?h=) still to open
 let ticker = null, tickerP = null;   // the strip along the bottom (its code loads after first paint)
 const tkEl = $('ticker');
-// the ticker's look: the mode's, except on the map, which is all LED dots, and the sky, which has its own
-function tkMode() { return isSkyL(state.layout) ? 'sky' : state.layout === 'map' ? 'matrix' : state.mode; }
+// the ticker's look: the mode's, except on the map, which is all LED dots
+function tkMode() { return state.layout === 'map' ? 'matrix' : state.mode; }
 tkEl.hidden = !prefs.ticker.on;   // its room is kept from the first paint
 tkEl.dataset.mode = tkMode();
 
@@ -83,13 +76,6 @@ function render() {
   if (!view) return;
   const now = Date.now();
   const { list, count } = layout.lay(model.flights(), now);
-  if (skyOn) {
-    const sky = skyLabel(!!shownCell, lastErr);
-    const fr = model.mapFrame();
-    view.update(list.filter((f) => !f.leaving), fr && { ...fr, clouds: prefs.sky.clouds, wind: prefs.sky.wind, winds: windsNow(), show: { ...prefs.show, only: state.only } }, shownCell || lastErr ? sky[0] + sky.slice(1).toLowerCase() : '');
-    $('count').textContent = shownCell || count ? `${count} aircraft` : '';
-    return;
-  }
   if (mapOn) {
     view.update(list.filter((f) => !f.leaving), model.mapFrame());
     $('count').textContent = shownCell || count ? `${count} aircraft` : '';
@@ -323,7 +309,6 @@ function wireCards() {
 // watch: a shared flight's link (its card comes from model.watched()).
 async function openFull(f, watch = false) {
   if (zoom) return;
-  if (skyOn && !watch && view?.focus(f.key)) { if (state.layout.endsWith('-single')) view.setSingle(true, f.key); else setLayout(`${state.layout}-single`); return; }   // on the sky, it's shown there
   dropHover();
   const my = ++mounting;
   const [{ openZoom }, mount] = await Promise.all([import('./zoom.js'), VIEWS[state.mode]()]);
@@ -339,15 +324,12 @@ async function openFull(f, watch = false) {
   askAircraft(f.hex).then((ac) => { if (zoom === z && ac) z.setPhoto(ac); });
   if (timer || watch) schedule();   // the poll quickens while someone watches one card
 }
-// Map and Sky are views beside Matrix and Flap. Board / Single are the layouts of those two (the one last used comes back when
-// the map is left) and of Sky, which switches between them in place.
+// Map is a view beside Matrix and Flap. Board / Single are the layouts of those two (the one last used comes back when the map is left).
 function setLayout(l) {
-  const inSky = skyOn && isSkyL(l) && isSkyL(state.layout) && skyKind(l) === skyKind(state.layout);
   state.layout = l;
   pref.set('lookup-layout', l);
   if (l === 'board' || l === 'single') pref.set('lookup-board', l);
   saveUrl();
-  if (inSky) { view.setSingle(l.endsWith('-single')); showLayout(); if (timer) schedule(); return; }
   limit = FIRST;
   layout.force = true;
   setMode(state.mode);
@@ -358,22 +340,6 @@ function setOnly(on) {
   model.setFilter({ only: state.only });
   changedFilter();
 }
-// ground vehicles, parked aircraft, only this airport's flights: the menus' settings, from Sky's own panel
-function flipShow(k) {
-  if (k === 'only') { setOnly(!state.only); view?.setShow?.({ ...prefs.show, only: state.only }); return; }
-  const p = normalizePrefs({ ...prefs, show: { ...prefs.show, [k]: !prefs.show[k] } });
-  applyPrefs(p); view?.setShow?.({ ...p.show, only: state.only });
-  if (panelLoaded) import('./panel.js').then((m) => m.refreshPanel(p));
-}
-// the sky's clouds or wind on/off
-function flipSky(k) {
-  const p = normalizePrefs({ ...prefs, sky: { ...prefs.sky, [k]: !prefs.sky[k] } });
-  applyPrefs(p);
-  if (panelLoaded) import('./panel.js').then((m) => m.refreshPanel(p));
-  const name = k === 'wind' ? 'Wind' : 'Clouds';
-  (clipP ||= import('./clip.js')).then((c) => c.toast(`${name} ${p.sky[k] ? 'on' : 'off'}`, 1200));
-}
-function flip3D() { const k = skyKind(state.layout); setLayout(state.layout.replace(k, k === 'sky' ? 'model' : 'sky')); }
 async function closedFull(f) {
   if (zoom.watch) { model.watch(null); state.watch = null; saveUrl(); }
   zoom = null;
@@ -389,7 +355,7 @@ async function closedFull(f) {
 // Single: one card as big as the room below the header and above the ticker allows (CSS, from these).
 function fit() {
   grid.style.setProperty('--tk', `${tkEl.offsetHeight}px`);
-  if (!single && !mapOn && !skyOn) { fitGrid(grid, mounted, state.mode, $('bar'), tkEl.offsetHeight); return; }
+  if (!single && !mapOn) { fitGrid(grid, mounted, state.mode, $('bar'), tkEl.offsetHeight); return; }
   grid.style.gridTemplateColumns = '';
   // Single on the wall: the board takes the screen's shape, 2:1 down to 1.6:1 (taller tiles / dot rows), so a 4:3 iPad has no wide bands
   const zar = single && walled() ? Math.max(1.6, Math.min(2, (grid.clientWidth - 20) / (innerHeight - tkEl.offsetHeight - 60))) : 0;
@@ -428,13 +394,13 @@ function queueRender() {
   if (!renderQueued) { renderQueued = true; requestAnimationFrame(render); }
 }
 
-const showLayout = () => { const l = isSkyL(state.layout) ? (state.layout.endsWith('-single') ? 'single' : 'board') : state.layout; for (const b of $('layout').children) b.classList.toggle('on', b.dataset.l === l); };
+const showLayout = () => { for (const b of $('layout').children) b.classList.toggle('on', b.dataset.l === state.layout); };
 // Unmounts the view on screen completely, then mounts the other from the model's current flights.
 // Single is the same view on its zoom-size panel, in a card that steps through the flights.
 async function setMode(m) {
   const my = ++mounting;
-  const one = state.layout === 'single', isMap = state.layout === 'map', isSky = isSkyL(state.layout);
-  const [mount, mountOne, mountMap, mountSky] = await Promise.all([isSky ? null : VIEWS[m](), one ? singleP() : null, isMap ? mapP() : null, isSky ? skyP(skyKind(state.layout) === 'model') : null]);
+  const one = state.layout === 'single', isMap = state.layout === 'map';
+  const [mount, mountOne, mountMap] = await Promise.all([VIEWS[m](), one ? singleP() : null, isMap ? mapP() : null]);
   if (my !== mounting) return;
   if (zoom) return;
   view?.unmount();
@@ -443,24 +409,20 @@ async function setMode(m) {
   state.mode = m;
   single = one;
   mapOn = isMap;
-  skyOn = isSky;
-  if (one || isMap || isSky) dropHover();
+  if (one || isMap) dropHover();
   grid.classList.toggle('flapmode', m === 'flap');
   grid.classList.toggle('single', one);
   grid.classList.toggle('map', isMap);
-  grid.classList.toggle('sky', isSky);
   $('layout').classList.toggle('dim', isMap);   // board / single are for the cards, not the map
   showLayout();
   tkEl.dataset.mode = tkMode();
   ticker?.setMode(tkMode());
-  for (const b of $('mode').children) b.classList.toggle('on', b.dataset.m === (isMap ? 'map' : isSky ? 'sky' : m));
-  $('mhint').hidden = isSky || m !== 'flap';
+  for (const b of $('mode').children) b.classList.toggle('on', b.dataset.m === (isMap ? 'map' : m));
+  $('mhint').hidden = m !== 'flap';
   $('snd').hidden = m !== 'flap';
   fit();   // the header's and ticker's room, before a view measures its own
-  view = isSky ? mountSky(grid, { single: state.layout.endsWith('-single'), delayS: prefs.single.delayS, onStar: starMenu, onAirport: useAirport, onFollow: followPlane, onSingle: (on) => setLayout(skyKind(state.layout) + (on ? '-single' : '')), on3D: flip3D, onClouds: () => flipSky('clouds'), onWind: () => flipSky('wind'), labels: pref.get('lookup-labels') !== 'off', onLabels: (on) => pref.set('lookup-labels', on ? 'on' : 'off'), onShow: flipShow, range: { text: (r) => model.rangeText(r), go: setRange }, angle: pref.get('lookup-angle') || '3d', onAngle: (k) => pref.set('lookup-angle', k), start: state.cam, size: pref.get('lookup-scale'), onSize: (v) => pref.set('lookup-scale', v), ground: pref.get('lookup-ground') || 'photo', onGround: (g) => pref.set('lookup-ground', g), lines: pref.get('lookup-lines') !== 'off', onLines: (on) => pref.set('lookup-lines', on ? 'on' : 'off') })
-    : isMap ? mountMap(grid, { onOpen: (f) => openFull(f) }) : one ? mountOne(grid, { mount, profile: prefs.zoom, delayS: prefs.single.delayS, onShare: shareIt, onStar: starMenu, blankFirst: m === 'flap', walled })
+  view = isMap ? mountMap(grid, { onOpen: (f) => openFull(f) }) : one ? mountOne(grid, { mount, profile: prefs.zoom, delayS: prefs.single.delayS, onShare: shareIt, onStar: starMenu, blankFirst: m === 'flap', walled })
     : mount(grid, { typeIn: firstMount, profile: prefs.board });   // the matrix type-in plays on first load only
-  if (skyKind(state.layout) === 'model') delete state.cam;   // a shared angle is for the first look only
   firstMount = false;
   fit();
   render();
@@ -500,27 +462,13 @@ async function refresh() {
   // are in, rather than reshuffling 30 s later in front of the viewer.
   if (my === gen && !hollow && layout.settle) { layout.settle = false; layout.force = true; queueRender(); }
   await fillFollows(my);
-  if (skyOn || model.wantsAirports()) loadAirports();   // the sky's other towers;   // a plane could be diverting: the check needs them
+  if (model.wantsAirports()) loadAirports();   // a plane could be diverting: the check needs them
   if (my === gen) schedule();
 }
-// The ticker's weather: the cell's airports' METARs, asked when the cell changes and every 10 minutes (only while the ticker or the sky shows weather)
+// The ticker's weather: the cell's airports' METARs, asked when the cell changes and every 10 minutes (only while the ticker shows weather)
 let wxCell = null, wxAt = 0;
-// winds aloft for the cell, for the 3D sky's height scale, asked for once an hour (a failure: again after a minute)
-let winds = { cell: '', at: 0, next: 0, l: [] };
-const windsNow = () => (winds.cell === model.cell() && Date.now() - winds.at < 6 * 3600e3 ? winds.l : []);
-function askWinds(cell) {
-  if (!cell || !skyOn || skyKind(state.layout) !== 'model' || (cell === winds.cell && Date.now() < winds.next)) return;
-  if (cell !== winds.cell) winds = { cell, at: 0, l: [] };
-  winds.next = Date.now() + 60e3;
-  api.winds(cell).then((a) => {
-    if (winds.cell !== cell || a.err || !Array.isArray(a.l) || !a.l.length) return;
-    winds = { cell, at: a.at, next: Math.max(Date.now() + 60e3, a.at + 3600e3), l: a.l };
-    render();
-  });
-}
 function askWx(cell) {
-  askWinds(cell);
-  if (!cell || !((prefs.ticker.on && prefs.ticker.kinds.includes('weather')) || (skyOn && prefs.sky.clouds))) return;
+  if (!cell || !(prefs.ticker.on && prefs.ticker.kinds.includes('weather'))) return;
   if (cell === wxCell && Date.now() - wxAt < 10 * 60e3) return;
   if (cell !== wxCell) model.setWx([]);
   wxCell = cell;
@@ -529,7 +477,7 @@ function askWx(cell) {
 }
 function schedule() {
   clearTimeout(timer);
-  const wait = (alone ? 6 : 1) * pollMs({ fullscreen: closeUp(), idleMs: Date.now() - lastInput }) * 2 ** Math.min(fails, MAX_BACKOFF);
+  const wait = pollMs({ fullscreen: closeUp(), idleMs: Date.now() - lastInput }) * 2 ** Math.min(fails, MAX_BACKOFF);
   timer = setTimeout(refresh, Math.max(0, nearAt + wait - Date.now()));
 }
 // data/routes: each airline's flight numbers and their stops (tools/routes.mjs), loaded the first time one of its planes is near.
@@ -561,22 +509,6 @@ async function fillRoutes(my) {
   }
 }
 // Each /api/flight refreshes one stale entry, so ask again while some are stale.
-// Follow in the 3D sky: that one aircraft asked for far more often than the rest, more so as it nears the ground
-let tailed = null, tailTimer = 0, alone = false;   // alone: nothing else is on show, so the rest are hardly asked for
-function followPlane(hex, solo = false) {
-  alone = !!hex && solo;
-  if (timer) schedule();
-  if (hex === tailed) return;
-  tailed = hex;
-  clearTimeout(tailTimer);
-  model.keep(hex);
-  if (hex && !hex.startsWith('~')) tail();
-}
-async function tail() {
-  const hex = tailed, f = model.flights().find((k) => k.key === hex);
-  if (!document.hidden) { const a = await api.live(hex); if (tailed !== hex) return; if (!a.err) model.ingestFlights(a, Date.now()); }
-  tailTimer = setTimeout(tail, f && !f.gnd && f.altFt > 12000 ? 10e3 : 4e3);
-}
 async function fillFollows(my) {
   const q = model.followQuery();
   for (let left = q.cs.length + q.hex.length; left > 0; left--) {
@@ -715,7 +647,7 @@ const showSound = () => { $('snd').textContent = pref.get('lookup-sound') === '1
 // Never the visitor's location (share.js).
 async function shareIt(flight = null) {
   const [{ shareUrl }, { copyText, toast }] = await Promise.all([import('./share.js'), import('./clip.js')]);
-  const url = shareUrl(state, { flight, base: location.origin + location.pathname, cam: view?.angle?.() });
+  const url = shareUrl(state, { flight, base: location.origin + location.pathname });
   if (!url) return;
   const title = flight ? `${flight.flightNo || flight.cs || flight.hex} · lookup` : state.apt ? `Planes over ${state.apt}` : 'lookup';
   const bare = !flight && !state.apt;   // centred on the visitor: say the link leaves that out
@@ -764,7 +696,7 @@ async function applySettings(d, how) {
   if (d.sound != null) { pref.set('lookup-sound', d.sound ? '1' : '0'); sound.setOn(d.sound); showSound(); }
   if (d.r != null) { state.r = d.r; $('range').value = d.r; showRange(); model.setFilter({ r: d.r }); }
   if (d.mode) pref.set('lookup-mode', d.mode);
-  if (d.layout && !isSkyL(d.layout)) { state.layout = d.layout; pref.set('lookup-layout', d.layout); }
+  if (d.layout) { state.layout = d.layout; pref.set('lookup-layout', d.layout); }
   if (d.mode || d.layout) setMode(d.mode || state.mode);
   if (d.apt && d.apt !== state.apt && await loadAirports()) useAirport(d.apt);
   if (d.only != null && state.apt) { state.only = d.only; $('only').checked = d.only; model.setFilter({ only: d.only }); }
@@ -862,18 +794,18 @@ function wire() {
   addEventListener('pointerdown', (e) => { if (locOpen() && !e.target.closest('.loc')) closeLoc(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && locOpen() && !$('aptlist').childElementCount) closeLoc(true); });
   // the panel's code loads on the first click
-  gear.onclick = () => import('./panel.js').then((m) => { panelLoaded = true; m.togglePanel({ prefs, single: single || skyOn, onChange: applyPrefs, onTransfer, opener: gear, onShare: () => shareIt(), sound: { get: () => pref.get('lookup-sound') === '1', set: (on) => { if (on !== (pref.get('lookup-sound') === '1')) snd.click(); } } }); });
+  gear.onclick = () => import('./panel.js').then((m) => { panelLoaded = true; m.togglePanel({ prefs, single, onChange: applyPrefs, onTransfer, opener: gear, onShare: () => shareIt(), sound: { get: () => pref.get('lookup-sound') === '1', set: (on) => { if (on !== (pref.get('lookup-sound') === '1')) snd.click(); } } }); });
   $('share').onclick = $('share2').onclick = () => shareIt();
   $('layout').onclick = (e) => {
-    const to = e.target.closest('[data-l]')?.dataset.l, l = to && isSkyL(state.layout) ? skyKind(state.layout) + (to === 'single' ? '-single' : '') : to;
-    if (l && l !== state.layout) setLayout(l);
+    const to = e.target.closest('[data-l]')?.dataset.l;
+    if (to && to !== state.layout) setLayout(to);
   };
   const skyl = $('skyl'); skyl.onpointerenter = skyl.onpointerdown = skyl.onfocus = skyl.onclick = () => { skyl.href = skyUrl(); };   // to the airport on screen
   $('mode').onclick = (e) => {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
     if (m === 'map') { if (state.layout !== 'map') setLayout('map'); return; }
-    if (state.layout === 'map' || isSkyL(state.layout)) {   // back from the map or the sky: this look, the last layout
+    if (state.layout === 'map') {   // back from the map: this look, the last layout
       state.mode = m;
       pref.set('lookup-mode', m);
       if (m === 'flap' && pref.get('lookup-sound') === '1') sound.setOn(true);
@@ -1036,7 +968,7 @@ addEventListener('pointerdown', () => { if (walled()) stir(); }, { passive: true
 addEventListener('pointermove', () => { if (walled()) stir(); }, { passive: true });
 let clipP = null;   // one promise, so quick presses say their lines in order
 function nudge(dir) {
-  const single = !zoom && (state.layout === 'single' || isSkyL(state.layout));   // the delay is per flight there
+  const single = !zoom && state.layout === 'single';   // the delay is per flight there
   const now = single ? prefs.single.delayS : prefs.board.rotateS;
   const s = DELAYS[Math.max(0, Math.min(DELAYS.length - 1, DELAYS.indexOf(now) + dir))];
   // Single: its flight delay and the card's bottom row move together (0 stops both), as the panel does
@@ -1057,14 +989,12 @@ addEventListener('keydown', (e) => {
     $('snd').click();
     (clipP ||= import('./clip.js')).then((c) => c.toast(pref.get('lookup-sound') === '1' ? 'Sound on' : 'Sound off', 1200));
   }
-  else if ((e.key === 'c' || e.key === 'C') && skyOn) { e.preventDefault(); if (!e.repeat) flipSky('clouds'); }   // C: the sky's clouds on/off
-  else if ((e.key === 'w' || e.key === 'W') && skyOn) { e.preventDefault(); if (!e.repeat) flipSky('wind'); }   // W: its winds
   else if (e.key === 'v' || e.key === 'V') {   // V: matrix -> flap -> map -> matrix (anywhere, handy on a wall)
     e.preventDefault();
     if (e.repeat) return;
     const click = (id, attr, v) => $(id).querySelector(`[data-${attr}="${v}"]`).click();   // as the buttons: remembered, URL, flip sound
     let say;
-    if (state.layout === 'map' || isSkyL(state.layout)) { click('mode', 'm', 'matrix'); say = 'Matrix'; }
+    if (state.layout === 'map') { click('mode', 'm', 'matrix'); say = 'Matrix'; }
     else if (state.mode === 'flap') { click('mode', 'm', 'map'); say = 'Map'; }
     else { click('mode', 'm', 'flap'); say = 'Flap'; }
     (clipP ||= import('./clip.js')).then((c) => c.toast(say, 1200));

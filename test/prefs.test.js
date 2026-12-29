@@ -34,7 +34,6 @@ test('defaults: mi/ft/kt; detail low = layout v2 board, position (dist, alt, hea
     zoom: { ...ZOOM, rotateS: 5 },
     single: { delayS: 10 },
     show: { vehicles: false, parked: false, arr: true, dep: true, enr: true },
-    sky: { clouds: true, wind: false },
     ticker: { on: true, kinds: ['alerts', 'followed', 'airport', 'weather', 'counts', 'time'], speed: 'medium', size: 'medium' },
   });
   assert.deepEqual(BOARDS, { low: LOW, high: HIGH });
