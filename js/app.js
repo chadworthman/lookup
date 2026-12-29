@@ -41,6 +41,12 @@ if (!/[?&]layout=/.test(location.search) && ['single', 'map', 'sky', 'sky-single
 // Sky is one model seen from three angles. An address or a last visit naming the older flat drawing ('sky') gets the model from the side; ?flat=1 still shows the drawing
 const oldFlat = /[?&]flat=1/.test(location.search);
 if (/^sky/.test(state.layout) && !oldFlat) { state.layout = state.layout.replace('sky', 'model'); pref.set('lookup-angle', 'side'); }
+// The sky is its own site now, Skyorama: an address naming it goes there, to the same airport; a last visit that ended on it comes back to the cards
+const skyUrl = () => `https://skyorama.space.fast/map/${state.apt ? `#${state.apt}` : ''}`;
+if (/^(sky|model)/.test(state.layout) && !oldFlat) {
+  if (/[?&]layout=/.test(location.search)) location.replace(skyUrl());
+  state.layout = pref.get('lookup-board') === 'single' ? 'single' : 'board'; pref.set('lookup-layout', state.layout);
+}
 let prefs = normalizePrefs((() => { try { return JSON.parse(pref.get(PREFS_KEY)); } catch { return null; } })());
 
 let model, places, airlines, airports = null, airportsP = null;
@@ -758,7 +764,7 @@ async function applySettings(d, how) {
   if (d.sound != null) { pref.set('lookup-sound', d.sound ? '1' : '0'); sound.setOn(d.sound); showSound(); }
   if (d.r != null) { state.r = d.r; $('range').value = d.r; showRange(); model.setFilter({ r: d.r }); }
   if (d.mode) pref.set('lookup-mode', d.mode);
-  if (d.layout) { state.layout = d.layout; pref.set('lookup-layout', d.layout); }
+  if (d.layout && !isSkyL(d.layout)) { state.layout = d.layout; pref.set('lookup-layout', d.layout); }
   if (d.mode || d.layout) setMode(d.mode || state.mode);
   if (d.apt && d.apt !== state.apt && await loadAirports()) useAirport(d.apt);
   if (d.only != null && state.apt) { state.only = d.only; $('only').checked = d.only; model.setFilter({ only: d.only }); }
@@ -862,11 +868,11 @@ function wire() {
     const to = e.target.closest('[data-l]')?.dataset.l, l = to && isSkyL(state.layout) ? skyKind(state.layout) + (to === 'single' ? '-single' : '') : to;
     if (l && l !== state.layout) setLayout(l);
   };
+  const skyl = $('skyl'); skyl.onpointerenter = skyl.onpointerdown = skyl.onfocus = skyl.onclick = () => { skyl.href = skyUrl(); };   // to the airport on screen
   $('mode').onclick = (e) => {
     const m = e.target.closest('[data-m]')?.dataset.m;
     if (!m) return;
     if (m === 'map') { if (state.layout !== 'map') setLayout('map'); return; }
-    if (m === 'sky') { if (!isSkyL(state.layout)) setLayout(oldFlat ? 'sky' : 'model'); return; }
     if (state.layout === 'map' || isSkyL(state.layout)) {   // back from the map or the sky: this look, the last layout
       state.mode = m;
       pref.set('lookup-mode', m);
@@ -1053,13 +1059,12 @@ addEventListener('keydown', (e) => {
   }
   else if ((e.key === 'c' || e.key === 'C') && skyOn) { e.preventDefault(); if (!e.repeat) flipSky('clouds'); }   // C: the sky's clouds on/off
   else if ((e.key === 'w' || e.key === 'W') && skyOn) { e.preventDefault(); if (!e.repeat) flipSky('wind'); }   // W: its winds
-  else if (e.key === 'v' || e.key === 'V') {   // V: matrix -> flap -> map -> sky -> matrix (anywhere, handy on a wall)
+  else if (e.key === 'v' || e.key === 'V') {   // V: matrix -> flap -> map -> matrix (anywhere, handy on a wall)
     e.preventDefault();
     if (e.repeat) return;
     const click = (id, attr, v) => $(id).querySelector(`[data-${attr}="${v}"]`).click();   // as the buttons: remembered, URL, flip sound
     let say;
-    if (state.layout === 'map') { click('mode', 'm', 'sky'); say = 'Sky'; }
-    else if (isSkyL(state.layout)) { click('mode', 'm', 'matrix'); say = 'Matrix'; }
+    if (state.layout === 'map' || isSkyL(state.layout)) { click('mode', 'm', 'matrix'); say = 'Matrix'; }
     else if (state.mode === 'flap') { click('mode', 'm', 'map'); say = 'Map'; }
     else { click('mode', 'm', 'flap'); say = 'Flap'; }
     (clipP ||= import('./clip.js')).then((c) => c.toast(say, 1200));

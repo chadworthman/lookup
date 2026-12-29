@@ -21,6 +21,8 @@ How to use it: [lookup.space.fast/guide/](https://lookup.space.fast/guide/).
 - **Four views**: LED dot-matrix cards, split-flap cards (letters in the LED's colours, with an optional flip sound), a dot-matrix Map of every
   flight in range, with coastlines, lakes, borders and water, and each route as a faint line curving through its plane
   (hover or tap a plane for its details and its route lit up, click for its card), and Sky.
+- **Sky** is now its own site, [Skyorama](https://skyorama.space.fast/): the button and old Sky links open the airport there. The code below is what it grew
+  from; only `?flat=1` still draws the first, flat version here.
 - **Sky**: a table-top model of the sky around you, from three angles (View, or 3): **Elevation** (from the side, facing north),
   **3D** (turns; drag to turn it yourself) and **Above** (straight down, north up). Real relief, each plane its own type's shape in its airline's
   colours, on a stand at its true place, heading and height; in 3D the sun, the moon in its phase and the bright stars where they are; shadows to match.
@@ -56,7 +58,7 @@ How to use it: [lookup.space.fast/guide/](https://lookup.space.fast/guide/).
   feed. That table and the Options panel fold, remembered in the browser, full screen apart (`folding()` in `js/views/sky.js`). Close to the ground, reported heights are eased onto a 3° slope, so it touches down on the runway.
 - **Listen to ATC** (Sky): opens the airport's page on LiveATC.net in a small window. Only a link: LiveATC prohibits third-party use of its
   streams. The four-letter codes are `data/icao/`, also by `node tools/runways.mjs`.
-- **Hotkeys**: F full screen (display only), V cycles matrix / flap / map / sky, S switches board / single, R refreshes, M flip sound, C clouds (Sky), ↑↓ rotation delay
+- **Hotkeys**: F full screen (display only), V cycles matrix / flap / map, S switches board / single, R refreshes, M flip sound, C clouds (Sky), ↑↓ rotation delay
   (0 stops it), ←→ and Space in Single.
 
 ## How it works

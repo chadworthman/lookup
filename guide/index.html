@@ -92,7 +92,7 @@ footer a{color:var(--dim)}footer a[rel=author]{color:var(--acc);text-decoration:
       <p>Airport, range, view and settings stay on this device. The home-screen app opens where you left it.</p>
       <p>iPhone: Share → <i>Add to Home Screen</i> for no browser bars.</p></div>
     <div class="box"><h3>Share a view</h3>
-      <p>The share button up top (on a phone or tablet, tap the place name), or a card's <i>Share this flight</i>. A 3D link keeps your angle. Links carry the airport, never your location.</p>
+      <p>The share button up top (on a phone or tablet, tap the place name), or a card's <i>Share this flight</i>. Links carry the airport, never your location.</p>
       <p>By hand: <code>?apt=YYZ&amp;r=40&amp;mode=flap&amp;layout=single&amp;only=1</code></p></div>
   </div>
 </section>
@@ -103,8 +103,7 @@ footer a{color:var(--dim)}footer a[rel=author]{color:var(--acc);text-decoration:
     <div class="box"><h3>Matrix</h3><p>A 128×64 LED panel per flight: logo in coloured dots, route, type, stats and a progress bar.</p></div>
     <div class="box"><h3>Flap</h3><p>A 22×6 split-flap board. Letters flip into place; the airline logo is spread across the flaps. Flip sound in Settings or <kbd>M</kbd>.</p></div>
     <div class="box"><h3>Map</h3><p>Every flight in range on a dot-matrix map with coasts, lakes and borders. Routes are faint curves. Hover or tap a plane to light its route; click for its card.</p></div>
-    <div class="box"><h3>Follow &amp; Tower</h3><p>In Sky's Options panel, which folds away, in full screen too. <b>Follow</b> stays with the selected aircraft, close in, down to the runway and after, until you stop it. <b>Tower</b> watches your airport and goes to each landing two minutes out and each takeoff for two minutes; when they overlap, landings win. Its arrivals and departures are the flights in range now, not the airport's schedule; tap one to follow it. Click another airport's tower to move there. <b>Listen to ATC</b> opens the airport on LiveATC.net, where volunteers stream the radio; not every airport has one.</p></div>
-    <div class="box"><h3>Sky</h3><p>The sky from where you are, coloured by the real sun, with stars after dark (and in 3D, the moon in its phase). Every plane is its own shape in its airline's colours. Gold is arriving, green departing, white passing over. Tap one to see it large; it stays until you tap away (<kbd>Space</kbd> starts the rotation). Elevation looks north from the side, Above looks straight down, 3D spins. Clouds and the ceiling come from the nearest airport's report (the Clouds button or <kbd>C</kbd>). The winds aloft are beside the height scale; Wind (<kbd>W</kbd>) sets them moving: longer, faster ribbons are stronger, from pale through teal, yellow and orange to pink. Full screen makes a live wallpaper.</p></div>
+    <div class="box"><h3>Sky</h3><p>Opens your airport in <a href="https://skyorama.space.fast/">Skyorama</a>: the sky around it as a 3D model, with clouds, wind, landings and a tail cam.</p></div>
     <div class="box"><h3>Board or Single</h3><p><b>Board</b>: a card per flight. <b>Single</b>: one big card stepping through them, at the rotation delay (Settings → Rotate, 5–60 s or off).</p></div>
   </div>
 </section>
@@ -167,18 +166,9 @@ footer a{color:var(--dim)}footer a[rel=author]{color:var(--acc);text-decoration:
   <div class="box">
     <table>
       <tr><td><kbd>F</kbd></td><td>Full screen on and off</td></tr>
-      <tr><td><kbd>V</kbd></td><td>Matrix → Flap → Map → Sky</td></tr>
+      <tr><td><kbd>V</kbd></td><td>Matrix → Flap → Map</td></tr>
       <tr><td><kbd>S</kbd></td><td>Board ↔ Single</td></tr>
       <tr><td><kbd>R</kbd></td><td>Refresh now</td></tr>
-      <tr><td><kbd>C</kbd></td><td>Clouds and ceiling (Sky)</td></tr>
-      <tr><td><kbd>W</kbd></td><td>Wind ribbons (Sky)</td></tr>
-      <tr><td><kbd>N</kbd></td><td>Aircraft labels (Sky)</td></tr>
-      <tr><td><kbd>3</kbd></td><td>Elevation, 3D or Above (Sky)</td></tr>
-      <tr><td><kbd>G</kbd></td><td>Satellite or model ground (Sky)</td></tr>
-      <tr><td><kbd>L</kbd></td><td>Stands under the aircraft (Sky)</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Follow the selected aircraft (Sky)</td></tr>
-      <tr><td><kbd>A</kbd></td><td>Tower: watch the airport (Sky)</td></tr>
-      <tr><td><kbd>0</kbd></td><td>Reset the view (Sky)</td></tr>
       <tr><td><kbd>M</kbd></td><td>Flip sound (Flap)</td></tr>
       <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Rotation delay (down to 0 stops it)</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next card (Single)</td></tr>
@@ -208,7 +198,7 @@ footer a{color:var(--dim)}footer a[rel=author]{color:var(--acc);text-decoration:
 <section id="about">
   <h2>ABOUT</h2>
   <div class="cols">
-    <div class="box"><h3>Privacy</h3><p>The page asks for a ~55 km grid square, shared by everyone in it; Sky also asks Amazon and EOX for the map tiles around you, which are finer. Nothing sends your exact location. No accounts, no sign-up.</p></div>
+    <div class="box"><h3>Privacy</h3><p>The page asks for a ~55 km grid square, shared by everyone in it. Nothing sends your exact location. No accounts, no sign-up.</p></div>
     <div class="box"><h3>lookup-cache</h3>
       <p>The page never calls the flight sources itself. A small shared cache does, once a minute per area for everyone, so a busy airport answers as fast as a quiet field and the free sources aren't asked twice.</p>
       <ul>
